@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSV Explorer</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #3498db;
+            --secondary: #2c3e50;
+            --light: #ecf0f1;
+            --dark: #34495e;
+            --success: #2ecc71;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: var(--dark);
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background: linear-gradient(135deg, var(--secondary), var(--dark));
+            color: white;
+            padding: 20px 0;
+            text-align: center;
+            border-radius: 0 0 10px 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        
+        .tabs {
+            display: flex;
+            background-color: white;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .tab {
+            flex: 1;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            border-bottom: 3px solid transparent;
+        }
+        
+        .tab:hover {
+            background-color: var(--light);
+        }
+        
+        .tab.active {
+            border-bottom: 3px solid var(--primary);
+            color: var(--primary);
+            background-color: rgba(52, 152, 219, 0.1);
+        }
+        
+        .tab-content {
+            display: none;
+            background-color: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            animation: fadeIn 0.5s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        
+        .card-title {
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            color: var(--secondary);
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        
+        input, select, button {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+        
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background-color: #2980b9;
+        }
+        
+        button.danger {
+            background-color: var(--danger);
+        }
+        
+        button.danger:hover {
+            background-color: #c0392b;
+        }
+
+	#tableContainer{
+	    width: 100%;
+    	    overflow-x: auto;
+    	    white-space: nowrap;
+	}
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        
+        th {
+            background-color: var(--light);
+            font-weight: 600;
+        }
+        
+        tr:hover {
+            background-color: rgba(52, 152, 219, 0.05);
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 20px;
+        }
+        
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .stat-card {
+            background: var(--light);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin: 10px 0;
+        }
+        
+        .stat-label {
+            color: var(--dark);
+            font-size: 0.9rem;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 500;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            z-index: 1000;
+            transform: translateX(100%);
+            animation: slideIn 0.3s forwards, fadeOut 0.5s 2.5s forwards;
+        }
+        
+        @keyframes slideIn {
+            to { transform: translateX(0); }
+        }
+        
+        @keyframes fadeOut {
+            to { opacity: 0; }
+        }
+        
+        .success-notif {
+            background-color: var(--success);
+        }
+        
+        .error-notif {
+            background-color: var(--danger);
+        }
+        
+        .correlation-result {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: rgba(52, 152, 219, 0.1);
+            border-radius: 8px;
+        }
+        
+        .spinner {
+            border: 4px solid rgba(0,0,0,0.1);
+            border-left-color: var(--primary);
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+            display: none;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>UltraWeb</h1>
+            <p>Crack the code</p>
+        </div>
+    </header>
+    
+    <div class="container">
+        <div class="tabs">
+            <div class="tab active" data-tab="upload">Upload CSV</div>
+            <div class="tab" data-tab="explore">Data Explorer</div>
+            <div class="tab" data-tab="stats">Statistics</div>
+            <div class="tab" data-tab="correlation">Correlations</div>
+            <div class="tab" data-tab="admin">Admin Panel</div>
+        </div>
+        
+        <!-- Upload Tab -->
+        <div id="upload" class="tab-content active">
+            <div class="card">
+                <h2 class="card-title">Upload CSV File</h2>
+                <div class="form-group">
+                    <label for="csvFile">Select CSV File</label>
+                    <input type="file" id="csvFile" accept=".csv">
+                </div>
+                <div class="form-group">
+                    <label for="dbName">Database Name</label>
+                    <input type="text" id="dbName" placeholder="Enter database name">
+                </div>
+                <button id="uploadBtn">Upload & Process</button>
+                <div class="spinner" id="uploadSpinner"></div>
+            </div>
+            
+            <div class="card">
+                <h2 class="card-title">Stored Databases</h2>
+                <div id="dbList"></div>
+            </div>
+        </div>
+        
+        <!-- Explore Tab -->
+        <div id="explore" class="tab-content">
+            <div class="card">
+                <h2 class="card-title">Select Database</h2>
+                <div class="form-group">
+                    <select id="exploreDbSelect"></select>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2 class="card-title">Search & Filter</h2>
+                <div class="form-group">
+                    <input type="text" id="searchInput" placeholder="Search all fields...">
+                </div>
+                <div id="filterControls"></div>
+            </div>
+            
+            <div class="card">
+                <h2 class="card-title">Data Preview</h2>
+                <div id="tableContainer"></div>
+            </div>
+        </div>
+        
+        <!-- Statistics Tab -->
+        <div id="stats" class="tab-content">
+            <div class="card">
+                <h2 class="card-title">Select Database</h2>
+                <div class="form-group">
+                    <select id="statsDbSelect"></select>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2 class="card-title">Descriptive Statistics</h2>
+                <div id="statsContainer"></div>
+            </div>
+        </div>
+        
+        <!-- Correlation Tab -->
+        <div id="correlation" class="tab-content">
+            <div class="card">
+                <h2 class="card-title">Select Database</h2>
+                <div class="form-group">
+                    <select id="correlationDbSelect"></select>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2 class="card-title">Correlation Analysis</h2>
+                <div class="form-group">
+                    <label>Select Variable 1</label>
+                    <select id="var1Select"></select>
+                </div>
+                <div class="form-group">
+                    <label>Select Variable 2</label>
+                    <select id="var2Select"></select>
+                </div>
+                <button id="calculateCorrelation">Calculate Correlation</button>
+                <div class="spinner" id="correlationSpinner"></div>
+                <div id="correlationResult"></div>
+            </div>
+        </div>
+        
+        <!-- Admin Panel Tab -->
+        <div id="admin" class="tab-content">
+            <div class="card">
+                <h2 class="card-title">Database Management</h2>
+                <div class="form-group">
+                    <select id="adminDbSelect"></select>
+                </div>
+                <button id="deleteDbBtn" class="danger">Delete Selected Database</button>
+            </div>
+            
+            <div class="card">
+                <h2 class="card-title">Database Overview</h2>
+                <div id="adminCharts"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Global state
+        const state = {
+            currentDb: null,
+            databases: [],
+            currentData: [],
+            headers: []
+        };
+        
+        // DOM Elements
+        const elements = {
+            tabs: document.querySelectorAll('.tab'),
+            tabContents: document.querySelectorAll('.tab-content'),
+            csvFile: document.getElementById('csvFile'),
+            dbName: document.getElementById('dbName'),
+            uploadBtn: document.getElementById('uploadBtn'),
+            uploadSpinner: document.getElementById('uploadSpinner'),
+            dbList: document.getElementById('dbList'),
+            exploreDbSelect: document.getElementById('exploreDbSelect'),
+            statsDbSelect: document.getElementById('statsDbSelect'),
+            correlationDbSelect: document.getElementById('correlationDbSelect'),
+            adminDbSelect: document.getElementById('adminDbSelect'),
+            searchInput: document.getElementById('searchInput'),
+            filterControls: document.getElementById('filterControls'),
+            tableContainer: document.getElementById('tableContainer'),
+            statsContainer: document.getElementById('statsContainer'),
+            var1Select: document.getElementById('var1Select'),
+            var2Select: document.getElementById('var2Select'),
+            calculateCorrelation: document.getElementById('calculateCorrelation'),
+            correlationSpinner: document.getElementById('correlationSpinner'),
+            correlationResult: document.getElementById('correlationResult'),
+            deleteDbBtn: document.getElementById('deleteDbBtn'),
+            adminCharts: document.getElementById('adminCharts')
+        };
+        
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', () => {
+            initTabs();
+            loadDatabases();
+            setupEventListeners();
+        });
+        
+        // Tab functionality
+        function initTabs() {
+            elements.tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    // Remove active class from all tabs and contents
+                    elements.tabs.forEach(t => t.classList.remove('active'));
+                    elements.tabContents.forEach(c => c.classList.remove('active'));
+                    
+		    // Get data-tab attribute
+		    const tabId = tab.getAttribute('data-tab');
+			
+                    // Activate clicked tab
+                    tab.classList.add('active');
+                    document.getElementById(tabId).classList.add('active');
+                });
+            });
+        }
+        
+        // Load databases from IndexedDB
+        function loadDatabases() {
+            const request = indexedDB.open('CSVExplorerMeta', 1);
+            
+            request.onupgradeneeded = function(e) {
+                const db = e.target.result;
+                if (!db.objectStoreNames.contains('databases')) {
+                    db.createObjectStore('databases', { keyPath: 'name' });
+                }
+            };
+            
+            request.onsuccess = function(e) {
+                const db = e.target.result;
+                const transaction = db.transaction('databases', 'readonly');
+                const store = transaction.objectStore('databases');
+                const request = store.getAll();
+                
+                request.onsuccess = function() {
+                    state.databases = request.result || [];
+                    renderDatabaseLists();
+                    renderDbList();
+                };
+            };
+        }
+        
+        // Render database lists in all select elements
+        function renderDatabaseLists() {
+            const dbs = state.databases.map(db => db.name);
+            
+            // Clear and populate selects
+            [elements.exploreDbSelect, elements.statsDbSelect, 
+             elements.correlationDbSelect, elements.adminDbSelect].forEach(select => {
+                select.innerHTML = '';
+                const option = document.createElement('option');
+                option.value = '';
+                option.textContent = 'Select a database';
+                select.appendChild(option);
+                
+                dbs.forEach(dbName => {
+                    const option = document.createElement('option');
+                    option.value = dbName;
+                    option.textContent = dbName;
+                    select.appendChild(option);
+                });
+            });
+        }
+        
+        // Render database list in upload tab
+        function renderDbList() {
+            elements.dbList.innerHTML = '';
+            
+            if (state.databases.length === 0) {
+                elements.dbList.innerHTML = '<p>No databases found</p>';
+                return;
+            }
+            
+            const ul = document.createElement('ul');
+            ul.style.listStyleType = 'none';
+            ul.style.padding = '0';
+            
+            state.databases.forEach(db => {
+                const li = document.createElement('li');
+                li.style.padding = '10px';
+                li.style.borderBottom = '1px solid #eee';
+                li.style.display = 'flex';
+                li.style.justifyContent = 'space-between';
+                li.style.alignItems = 'center';
+                
+                const nameSpan = document.createElement('span');
+                nameSpan.textContent = db.name;
+                nameSpan.style.fontWeight = 'bold';
+                
+                const infoSpan = document.createElement('span');
+                infoSpan.textContent = `${db.recordCount} records, ${db.headers.length} columns`;
+                infoSpan.style.fontSize = '0.9rem';
+                infoSpan.style.color = '#777';
+                
+                li.appendChild(nameSpan);
+                li.appendChild(infoSpan);
+                ul.appendChild(li);
+            });
+            
+            elements.dbList.appendChild(ul);
+        }
+        
+        // Setup event listeners
+        function setupEventListeners() {
+            // CSV Upload
+            elements.uploadBtn.addEventListener('click', handleFileUpload);
+            
+            // Database selection
+            elements.exploreDbSelect.addEventListener('change', function() {
+                state.currentDb = this.value;
+                loadDatabaseData(state.currentDb);
+            });
+            
+            elements.statsDbSelect.addEventListener('change', function() {
+                state.currentDb = this.value;
+                loadDatabaseData(state.currentDb);
+            });
+            
+            elements.correlationDbSelect.addEventListener('change', function() {
+                state.currentDb = this.value;
+                loadDatabaseData(state.currentDb);
+            });
+            
+            elements.adminDbSelect.addEventListener('change', function() {
+                state.currentDb = this.value;
+                renderAdminCharts();
+            });
+            
+            // Search functionality
+            elements.searchInput.addEventListener('input', function() {
+                filterData();
+            });
+            
+            // Correlation calculation
+            elements.calculateCorrelation.addEventListener('click', calculateCorrelation);
+            
+            // Database deletion
+            elements.deleteDbBtn.addEventListener('click', deleteDatabase);
+        }
+        
+        // Handle file upload
+        function handleFileUpload() {
+            const file = elements.csvFile.files[0];
+            const dbName = elements.dbName.value.trim();
+            
+            if (!file) {
+                showNotification('Please select a CSV file', 'error');
+                return;
+            }
+            
+            if (!dbName) {
+                showNotification('Please enter a database name', 'error');
+                return;
+            }
+            
+            // Show spinner
+            elements.uploadSpinner.style.display = 'block';
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const csvData = e.target.result;
+                processCsvData(csvData, dbName);
+            };
+            reader.readAsText(file);
+        }
+        
+        // Process CSV data
+        function processCsvData(csvData, dbName) {
+            const lines = csvData.split('\n');
+            const headers = lines[0].split(',').map(h => h.trim());
+            const data = [];
+            
+            // Parse CSV lines
+            for (let i = 1; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line) continue;
+                
+                const values = line.split(',');
+                const obj = {};
+                
+                for (let j = 0; j < headers.length; j++) {
+                    obj[headers[j]] = values[j] ? values[j].trim() : '';
+                }
+                
+                data.push(obj);
+            }
+            
+            // Store in IndexedDB
+            storeInIndexedDB(dbName, headers, data);
+        }
+        
+        // Store data in IndexedDB
+        function storeInIndexedDB(dbName, headers, data) {
+            const request = indexedDB.open(dbName, 1);
+            
+            request.onupgradeneeded = function(e) {
+                const db = e.target.result;
+                const store = db.createObjectStore('data', { keyPath: 'id', autoIncrement: true });
+                
+                // Create indexes for all headers
+                headers.forEach(header => {
+                    store.createIndex(header, header, { unique: false });
+                });
+            };
+            
+            request.onsuccess = function(e) {
+                const db = e.target.result;
+                const transaction = db.transaction('data', 'readwrite');
+                const store = transaction.objectStore('data');
+                
+                // Add all data records
+                data.forEach(record => {
+                    store.add(record);
+                });
+                
+                transaction.oncomplete = function() {
+                    // Save metadata
+                    saveDatabaseMeta(dbName, headers, data.length);
+                    
+                    // Hide spinner
+                    elements.uploadSpinner.style.display = 'none';
+                    
+                    // Reset form
+                    elements.csvFile.value = '';
+                    elements.dbName.value = '';
+                    
+                    showNotification('Database created successfully!', 'success');
+                };
+                
+                transaction.onerror = function() {
+                    elements.uploadSpinner.style.display = 'none';
+                    showNotification('Error storing data', 'error');
+                };
+            };
+            
+            request.onerror = function() {
+                elements.uploadSpinner.style.display = 'none';
+                showNotification('Error creating database', 'error');
+            };
+        }
+        
+        // Save database metadata
+        function saveDatabaseMeta(dbName, headers, recordCount) {
+            const metaDbRequest = indexedDB.open('CSVExplorerMeta', 1);
+            
+            metaDbRequest.onsuccess = function(e) {
+                const db = e.target.result;
+                const transaction = db.transaction('databases', 'readwrite');
+                const store = transaction.objectStore('databases');
+                
+                const meta = {
+                    name: dbName,
+                    headers: headers,
+                    recordCount: recordCount,
+                    createdAt: new Date().toISOString()
+                };
+                
+                store.put(meta);
+                
+                transaction.oncomplete = function() {
+                    // Update state and UI
+                    state.databases.push(meta);
+                    renderDatabaseLists();
+                    renderDbList();
+                };
+            };
+        }
+        
+        // Load database data
+        function loadDatabaseData(dbName) {
+            const request = indexedDB.open(dbName);
+            
+            request.onsuccess = function(e) {
+                const db = e.target.result;
+                const transaction = db.transaction('data', 'readonly');
+                const store = transaction.objectStore('data');
+                const request = store.getAll();
+                
+                request.onsuccess = function() {
+                    state.currentData = request.result;
+                    
+                    // Find headers from metadata
+                    const meta = state.databases.find(db => db.name === dbName);
+                    if (meta) {
+                        state.headers = meta.headers;
+                        
+                        // Render UI based on active tab
+                        const activeTab = document.querySelector('.tab.active').dataset.tab;
+                        
+                        if (activeTab === 'explore') {
+                            renderFilterControls();
+                            renderDataTable();
+                        } else if (activeTab === 'stats') {
+                            renderStatistics();
+                        } else if (activeTab === 'correlation') {
+                            renderVariableSelects();
+                        }
+                    }
+                };
+            };
+        }
+        
+        // Render filter controls
+        function renderFilterControls() {
+            elements.filterControls.innerHTML = '';
+            
+            state.headers.forEach(header => {
+                const div = document.createElement('div');
+                div.className = 'form-group';
+                div.style.flex = '1 0 200px';
+                div.style.marginRight = '10px';
+                
+                const label = document.createElement('label');
+                label.textContent = header;
+                label.htmlFor = `filter-${header}`;
+                
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.id = `filter-${header}`;
+                input.placeholder = `Filter ${header}...`;
+                input.dataset.column = header;
+                
+                input.addEventListener('input', filterData);
+                
+                div.appendChild(label);
+                div.appendChild(input);
+                elements.filterControls.appendChild(div);
+            });
+            
+            // Add flex container for responsive layout
+            elements.filterControls.style.display = 'flex';
+            elements.filterControls.style.flexWrap = 'wrap';
+        }
+        
+        // Filter data based on inputs
+        function filterData() {
+            const searchTerm = elements.searchInput.value.toLowerCase();
+            const columnFilters = {};
+            
+            // Get all column filter values
+            state.headers.forEach(header => {
+                const filterInput = document.getElementById(`filter-${header}`);
+                if (filterInput) {
+                    const value = filterInput.value.toLowerCase();
+                    if (value) {
+                        columnFilters[header] = value;
+                    }
+                }
+            });
+            
+            // Filter data
+            const filteredData = state.currentData.filter(row => {
+                // Global search
+                if (searchTerm) {
+                    let found = false;
+                    for (const key in row) {
+                        if (row[key].toLowerCase().includes(searchTerm)) {
+                            found = true;
+                            break;
+                        }
+                    }
+                    if (!found) return false;
+                }
+                
+                // Column filters
+                for (const column in columnFilters) {
+                    if (!row[column] || !row[column].toLowerCase().includes(columnFilters[column])) {
+                        return false;
+                    }
+                }
+                
+                return true;
+            });
+            
+            renderDataTable(filteredData);
+        }
+        
+        // Render data table
+        function renderDataTable(data = state.currentData) {
+            if (!data || data.length === 0) {
+                elements.tableContainer.innerHTML = '<p>No data available</p>';
+                return;
+            }
+            
+            const table = document.createElement('table');
+            
+            // Create header row
+            const thead = document.createElement('thead');
+            const headerRow = document.createElement('tr');
+            
+            state.headers.forEach(header => {
+                const th = document.createElement('th');
+                th.textContent = header;
+                headerRow.appendChild(th);
+            });
+            
+            thead.appendChild(headerRow);
+            table.appendChild(thead);
+            
+            // Create body
+            const tbody = document.createElement('tbody');
+            
+            data.slice(0, 100).forEach(row => { // Limit to first 100 rows for performance
+                const tr = document.createElement('tr');
+                
+                state.headers.forEach(header => {
+                    const td = document.createElement('td');
+                    td.textContent = row[header] || '';
+                    tr.appendChild(td);
+                });
+                
+                tbody.appendChild(tr);
+            });
+            
+            table.appendChild(tbody);
+            
+            // Add record count
+            const countInfo = document.createElement('p');
+            countInfo.style.marginTop = '10px';
+            countInfo.textContent = `Showing ${Math.min(data.length, 100)} of ${data.length} records`;
+            
+            elements.tableContainer.innerHTML = '';
+            elements.tableContainer.appendChild(table);
+            elements.tableContainer.appendChild(countInfo);
+        }
+        
+        // Render statistics
+        function renderStatistics() {
+            if (!state.currentData.length) {
+                elements.statsContainer.innerHTML = '<p>No data available</p>';
+                return;
+            }
+            
+            let html = '<div class="stat-grid">';
+            
+            // Record count
+            html += `
+                <div class="stat-card">
+                    <div class="stat-label">Total Records</div>
+                    <div class="stat-value">${state.currentData.length}</div>
+                </div>
+            `;
+            
+            // Column stats
+            state.headers.forEach(header => {
+                const values = state.currentData.map(row => {
+                    const val = row[header];
+                    return isNaN(val) ? val : parseFloat(val);
+                });
+                
+                // Numeric stats
+                if (values.every(v => typeof v === 'number')) {
+                    const min = Math.min(...values);
+                    const max = Math.max(...values);
+                    const sum = values.reduce((a, b) => a + b, 0);
+                    const mean = sum / values.length;
+                    
+                    // Variance calculation
+                    const variance = values.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / values.length;
+                    const stdDev = Math.sqrt(variance);
+                    
+                    html += `
+                        <div class="stat-card">
+                            <div class="stat-label">${header}</div>
+                            <div>Min: ${min.toFixed(2)}</div>
+                            <div>Max: ${max.toFixed(2)}</div>
+                            <div>Mean: ${mean.toFixed(2)}</div>
+                            <div>Std Dev: ${stdDev.toFixed(2)}</div>
+                        </div>
+                    `;
+                } else {
+                    // Categorical stats
+                    const valueCounts = {};
+                    values.forEach(val => {
+                        valueCounts[val] = (valueCounts[val] || 0) + 1;
+                    });
+                    
+                    const uniqueValues = Object.keys(valueCounts).length;
+                    
+                    html += `
+                        <div class="stat-card">
+                            <div class="stat-label">${header}</div>
+                            <div>Unique Values: ${uniqueValues}</div>
+                            <div>Most Common: ${getMostCommonValue(valueCounts)}</div>
+                        </div>
+                    `;
+                }
+            });
+            
+            html += '</div>';
+            elements.statsContainer.innerHTML = html;
+        }
+        
+        // Helper to find most common value
+        function getMostCommonValue(valueCounts) {
+            let maxCount = 0;
+            let mostCommon = '';
+            
+            for (const [value, count] of Object.entries(valueCounts)) {
+                if (count > maxCount) {
+                    maxCount = count;
+                    mostCommon = value;
+                }
+            }
+            
+            return `${mostCommon} (${maxCount})`;
+        }
+        
+        // Render variable selects for correlation
+        function renderVariableSelects() {
+            elements.var1Select.innerHTML = '';
+            elements.var2Select.innerHTML = '';
+            
+            // Add numeric headers only
+            const numericHeaders = state.headers.filter(header => {
+                const sampleValue = state.currentData[0][header];
+                return !isNaN(parseFloat(sampleValue));
+            });
+            
+            numericHeaders.forEach(header => {
+                const option1 = document.createElement('option');
+                option1.value = header;
+                option1.textContent = header;
+                
+                const option2 = document.createElement('option');
+                option2.value = header;
+                option2.textContent = header;
+                
+                elements.var1Select.appendChild(option1);
+                elements.var2Select.appendChild(option2);
+            });
+        }
+        
+        // Calculate correlation
+        function calculateCorrelation() {
+            const var1 = elements.var1Select.value;
+            const var2 = elements.var2Select.value;
+            
+            if (!var1 || !var2) {
+                showNotification('Please select both variables', 'error');
+                return;
+            }
+            
+            // Show spinner
+            elements.correlationSpinner.style.display = 'block';
+            elements.correlationResult.innerHTML = '';
+            
+            // Use setTimeout to allow UI to update before heavy computation
+            setTimeout(() => {
+                try {
+                    const values1 = state.currentData.map(row => parseFloat(row[var1]));
+                    const values2 = state.currentData.map(row => parseFloat(row[var2]));
+                    
+                    // Calculate means
+                    const mean1 = values1.reduce((a, b) => a + b, 0) / values1.length;
+                    const mean2 = values2.reduce((a, b) => a + b, 0) / values2.length;
+                    
+                    // Calculate covariance and standard deviations
+                    let covariance = 0;
+                    let stdDev1 = 0;
+                    let stdDev2 = 0;
+                    
+                    for (let i = 0; i < values1.length; i++) {
+                        covariance += (values1[i] - mean1) * (values2[i] - mean2);
+                        stdDev1 += Math.pow(values1[i] - mean1, 2);
+                        stdDev2 += Math.pow(values2[i] - mean2, 2);
+                    }
+                    
+                    covariance /= values1.length;
+                    stdDev1 = Math.sqrt(stdDev1 / values1.length);
+                    stdDev2 = Math.sqrt(stdDev2 / values2.length);
+                    
+                    // Calculate correlation coefficient
+                    const correlation = covariance / (stdDev1 * stdDev2);
+                    
+                    // Interpretation
+                    let interpretation = '';
+                    if (correlation > 0.7) interpretation = 'Strong positive correlation';
+                    else if (correlation > 0.3) interpretation = 'Moderate positive correlation';
+                    else if (correlation > -0.3) interpretation = 'Weak or no correlation';
+                    else if (correlation > -0.7) interpretation = 'Moderate negative correlation';
+                    else interpretation = 'Strong negative correlation';
+                    
+                    // Render result
+                    elements.correlationResult.innerHTML = `
+                        <div class="correlation-result">
+                            <h3>Correlation Result</h3>
+                            <p><strong>Correlation Coefficient (r):</strong> ${correlation.toFixed(4)}</p>
+                            <p><strong>Interpretation:</strong> ${interpretation}</p>
+                            <div class="chart-container">
+                                <canvas id="correlationChart"></canvas>
+                            </div>
+                        </div>
+                    `;
+                    
+                    // Draw scatter plot
+                    drawScatterPlot(values1, values2, var1, var2);
+                    
+                } catch (error) {
+                    elements.correlationResult.innerHTML = `<p class="error">Error calculating correlation: ${error.message}</p>`;
+                } finally {
+                    elements.correlationSpinner.style.display = 'none';
+                }
+            }, 100);
+        }
+        
+        // Draw scatter plot
+        function drawScatterPlot(dataX, dataY, labelX, labelY) {
+            const ctx = document.getElementById('correlationChart').getContext('2d');
+            
+            // Combine data for chart
+            const scatterData = dataX.map((x, i) => ({ x, y: dataY[i] }));
+            
+            new Chart(ctx, {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: `${labelX} vs ${labelY}`,
+                        data: scatterData,
+                        backgroundColor: 'rgba(52, 152, 219, 0.7)',
+                        pointRadius: 5,
+                        pointHoverRadius: 7
+                    }]
+                },
+                options: {
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: labelX
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: labelY
+                            }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${labelX}: ${context.parsed.x}, ${labelY}: ${context.parsed.y}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Render admin charts
+        function renderAdminCharts() {
+            if (!state.databases.length) {
+                elements.adminCharts.innerHTML = '<p>No databases available</p>';
+                return;
+            }
+            
+            // Database sizes chart
+            const dbNames = state.databases.map(db => db.name);
+            const recordCounts = state.databases.map(db => db.recordCount);
+            
+            let html = `
+                <div class="card">
+                    <h3 class="card-title">Database Sizes</h3>
+                    <div class="chart-container">
+                        <canvas id="sizeChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h3 class="card-title">Field Distribution</h3>
+                    <div class="chart-container">
+                        <canvas id="fieldChart"></canvas>
+                    </div>
+                </div>
+            `;
+            
+            elements.adminCharts.innerHTML = html;
+            
+            // Draw database size chart
+            const sizeCtx = document.getElementById('sizeChart').getContext('2d');
+            new Chart(sizeCtx, {
+                type: 'bar',
+                data: {
+                    labels: dbNames,
+                    datasets: [{
+                        label: 'Record Count',
+                        data: recordCounts,
+                        backgroundColor: 'rgba(52, 152, 219, 0.7)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Number of Records'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Draw field distribution chart
+            const fieldCounts = {};
+            state.databases.forEach(db => {
+                db.headers.forEach(header => {
+                    fieldCounts[header] = (fieldCounts[header] || 0) + 1;
+                });
+            });
+            
+            const fieldCtx = document.getElementById('fieldChart').getContext('2d');
+            new Chart(fieldCtx, {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(fieldCounts),
+                    datasets: [{
+                        label: 'Field Occurrence',
+                        data: Object.values(fieldCounts),
+                        backgroundColor: [
+                            'rgba(52, 152, 219, 0.7)',
+                            'rgba(46, 204, 113, 0.7)',
+                            'rgba(155, 89, 182, 0.7)',
+                            'rgba(241, 196, 15, 0.7)',
+                            'rgba(230, 126, 34, 0.7)',
+                            'rgba(231, 76, 60, 0.7)'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'right'
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Delete selected database
+        function deleteDatabase() {
+            const dbName = elements.adminDbSelect.value;
+            
+            if (!dbName) {
+                showNotification('Please select a database', 'error');
+                return;
+            }
+            
+            if (!confirm(`Are you sure you want to delete "${dbName}"? This action cannot be undone.`)) {
+                return;
+            }
+            
+            const request = indexedDB.deleteDatabase(dbName);
+            
+            request.onsuccess = function() {
+                // Remove from metadata
+                const metaDbRequest = indexedDB.open('CSVExplorerMeta', 1);
+                
+                metaDbRequest.onsuccess = function(e) {
+                    const db = e.target.result;
+                    const transaction = db.transaction('databases', 'readwrite');
+                    const store = transaction.objectStore('databases');
+                    store.delete(dbName);
+                    
+                    transaction.oncomplete = function() {
+                        showNotification(`Database "${dbName}" deleted successfully`, 'success');
+                        loadDatabases();
+                    };
+                };
+            };
+            
+            request.onerror = function() {
+                showNotification(`Error deleting database "${dbName}"`, 'error');
+            };
+        }
+        
+        // Show notification
+        function showNotification(message, type) {
+            const notif = document.createElement('div');
+            notif.className = `notification ${type}-notif`;
+            notif.textContent = message;
+            document.body.appendChild(notif);
+            
+            // Auto remove after animation
+            setTimeout(() => {
+                notif.remove();
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
