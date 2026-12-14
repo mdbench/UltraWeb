@@ -1,1229 +1,3423 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CSV Explorer</title>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <title>UltraWeb — Exploratory Data Science Admin Panel</title>
     <style>
-        :root {
-            --primary: #3498db;
-            --secondary: #2c3e50;
-            --light: #ecf0f1;
-            --dark: #34495e;
-            --success: #2ecc71;
-            --warning: #f39c12;
-            --danger: #e74c3c;
+        /* ==========================================================================
+           THEME TOKENS:
+           - Light: Whites, Blues, and Beiges
+           - Dark: Charcoal, Black, Blues, and Beige Accents
+           ========================================================================== */
+        :root,
+        [data-theme="light"] {
+            --bg-app: #f7f4ec;          /* Warm soft beige canvas */
+            --bg-sidebar: #ffffff;      /* Crisp white sidebar */
+            --bg-surface: #ffffff;      /* Crisp white cards */
+            --bg-subtle: #efe9da;       /* Warm beige surface tint */
+            --bg-input: #fcfbf7;        /* Off-white input */
+            --bg-hover: #e6eef8;        /* Soft ice-blue hover */
+            --border: #d9d0be;          /* Warm sand/beige border */
+            --border-strong: #b8c9e0;   /* Muted slate-blue border */
+            --text-primary: #0f1c2e;    /* Deep navy-ink */
+            --text-secondary: #435670;  /* Slate blue-gray */
+            --text-muted: #6e7d91;
+            --blue-primary: #1464b8;    /* Bold cobalt blue */
+            --blue-hover: #0e4e92;
+            --blue-soft: rgba(20, 100, 184, 0.12);
+            --beige-accent: #d8c7a3;    /* Rich warm beige */
+            --beige-badge-bg: #f3ead3;
+            --beige-badge-text: #5c4b28;
+            --danger: #c62828;
+            --danger-soft: rgba(198, 40, 40, 0.12);
+            --success: #1b7a43;
+            --shadow: 0 4px 16px rgba(15, 28, 46, 0.06);
         }
-        
+
+        [data-theme="dark"] {
+            --bg-app: #0d0f12;          /* Deep obsidian black */
+            --bg-sidebar: #14171c;      /* Dark charcoal sidebar */
+            --bg-surface: #181c22;      /* Charcoal card surface */
+            --bg-subtle: #20252e;       /* Elevated charcoal */
+            --bg-input: #111419;        /* Black-charcoal input */
+            --bg-hover: #222c3a;        /* Charcoal-blue hover */
+            --border: #2a313d;          /* Charcoal border */
+            --border-strong: #344966;   /* Steel-blue border */
+            --text-primary: #f3efe6;    /* Warm ivory-white text */
+            --text-secondary: #b8c4d4;  /* Cool silver-blue */
+            --text-muted: #8492a6;
+            --blue-primary: #2b8cee;    /* Luminous cobalt blue */
+            --blue-hover: #4aa1f7;
+            --blue-soft: rgba(43, 140, 238, 0.16);
+            --beige-accent: #e6d5b2;    /* Warm cream-beige accent */
+            --beige-badge-bg: rgba(230, 213, 178, 0.14);
+            --beige-badge-text: #e6d5b2;
+            --danger: #ef5350;
+            --danger-soft: rgba(239, 83, 80, 0.16);
+            --success: #4ade80;
+            --shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+        }
+
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-        
-        body {
-            background-color: #f5f7fa;
-            color: var(--dark);
-            line-height: 1.6;
-        }
-        
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 20px;
-        }
-        
-        header {
-            background: linear-gradient(135deg, var(--secondary), var(--dark));
-            color: white;
-            padding: 20px 0;
-            text-align: center;
-            border-radius: 0 0 10px 10px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-            margin-bottom: 30px;
-        }
-        
-        .tabs {
-            display: flex;
-            background-color: white;
-            border-radius: 8px;
-            overflow: hidden;
-            margin-bottom: 20px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-        }
-        
-        .tab {
-            flex: 1;
-            padding: 15px;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            font-weight: 600;
-            border-bottom: 3px solid transparent;
-        }
-        
-        .tab:hover {
-            background-color: var(--light);
-        }
-        
-        .tab.active {
-            border-bottom: 3px solid var(--primary);
-            color: var(--primary);
-            background-color: rgba(52, 152, 219, 0.1);
-        }
-        
-        .tab-content {
-            display: none;
-            background-color: white;
-            padding: 25px;
-            border-radius: 8px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-            animation: fadeIn 0.5s;
-        }
-        
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        
-        .tab-content.active {
-            display: block;
-        }
-        
-        .card {
-            background: white;
-            border-radius: 8px;
-            padding: 20px;
-            margin-bottom: 20px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-        }
-        
-        .card-title {
-            font-size: 1.2rem;
-            margin-bottom: 15px;
-            color: var(--secondary);
-            border-bottom: 1px solid #eee;
-            padding-bottom: 10px;
-        }
-        
-        .form-group {
-            margin-bottom: 15px;
-        }
-        
-        label {
-            display: block;
-            margin-bottom: 5px;
-            font-weight: 500;
-        }
-        
-        input, select, button {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            font-size: 1rem;
-        }
-        
-        button {
-            background-color: var(--primary);
-            color: white;
-            border: none;
-            cursor: pointer;
-            font-weight: 600;
-            transition: background-color 0.3s;
-        }
-        
-        button:hover {
-            background-color: #2980b9;
-        }
-        
-        button.danger {
-            background-color: var(--danger);
-        }
-        
-        button.danger:hover {
-            background-color: #c0392b;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
         }
 
-	#tableContainer{
-	    width: 100%;
-    	    overflow-x: auto;
-    	    white-space: nowrap;
-	}
-        
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 15px;
+        body {
+            background-color: var(--bg-app);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            transition: background-color 0.2s ease, color 0.2s ease;
         }
-        
-        th, td {
-            padding: 12px 15px;
-            text-align: left;
-            border-bottom: 1px solid #eee;
+
+        /* Top Unified Admin Bar */
+        .topbar {
+            background: var(--bg-sidebar);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: var(--shadow);
+            flex-wrap: wrap;
         }
-        
-        th {
-            background-color: var(--light);
-            font-weight: 600;
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
         }
-        
-        tr:hover {
-            background-color: rgba(52, 152, 219, 0.05);
+
+        .brand-logo {
+            width: 46px;
+            height: 46px;
+            border-radius: 10px;
+            border: 2px solid var(--beige-accent);
+            flex-shrink: 0;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
         }
-        
-        .chart-container {
-            position: relative;
-            height: 300px;
-            margin-top: 20px;
+
+        .brand-text h1 {
+            font-size: 1.25rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
-        
-        .stat-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-            gap: 15px;
-            margin-top: 20px;
-        }
-        
-        .stat-card {
-            background: var(--light);
-            padding: 15px;
-            border-radius: 8px;
-            text-align: center;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-        }
-        
-        .stat-value {
-            font-size: 1.8rem;
+
+        .brand-pill {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: var(--beige-badge-bg);
+            color: var(--beige-badge-text);
+            border: 1px solid var(--beige-accent);
             font-weight: 700;
-            color: var(--primary);
-            margin: 10px 0;
         }
-        
-        .stat-label {
-            color: var(--dark);
-            font-size: 0.9rem;
+
+        .brand-text p {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
         }
-        
-        .hidden {
+
+        .topbar-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .regression-launch-btn {
+            background: var(--blue-primary);
+            color: #ffffff;
+            border: 1px solid var(--beige-accent);
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+            transition: background-color 0.15s ease, transform 0.1s ease;
+        }
+
+        .regression-launch-btn:hover {
+            background: var(--blue-hover);
+        }
+
+        .regression-launch-btn.active {
+            outline: 2px solid var(--beige-accent);
+            outline-offset: 1px;
+        }
+
+        .active-db-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border);
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+        }
+
+        .active-db-indicator label {
+            color: var(--text-secondary);
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .active-db-indicator select {
+            background: transparent;
+            border: none;
+            color: var(--blue-primary);
+            font-weight: 700;
+            font-size: 0.88rem;
+            outline: none;
+            cursor: pointer;
+            min-width: 150px;
+        }
+
+        .theme-btn {
+            background: var(--bg-subtle);
+            color: var(--text-primary);
+            border: 1px solid var(--beige-accent);
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .theme-btn:hover {
+            background: var(--blue-soft);
+            border-color: var(--blue-primary);
+        }
+
+        /* Unified Admin Layout */
+        .admin-shell {
+            display: grid;
+            grid-template-columns: 340px minmax(0, 1fr);
+            flex: 1;
+            min-height: calc(100vh - 71px);
+        }
+
+        @media (max-width: 980px) {
+            .admin-shell {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Left Sidebar: CSV Ingestion & Dataset Registry */
+        .sidebar {
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--border);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .panel-section {
+            background: var(--bg-subtle);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .section-heading {
+            font-size: 0.82rem;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            color: var(--beige-badge-text);
+            background: var(--beige-badge-bg);
+            border-left: 3px solid var(--blue-primary);
+            padding: 5px 9px;
+            border-radius: 4px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .dropzone {
+            border: 2px dashed var(--border-strong);
+            background: var(--bg-input);
+            border-radius: 8px;
+            padding: 16px 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .dropzone:hover,
+        .dropzone.dragover {
+            border-color: var(--blue-primary);
+            background: var(--blue-soft);
+        }
+
+        .dropzone-title {
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: var(--blue-primary);
+            margin-bottom: 4px;
+            word-break: break-word;
+        }
+
+        .dropzone-sub {
+            font-size: 0.76rem;
+            color: var(--text-muted);
+        }
+
+        /* Shared Progress Telemetry Panel (CSV Ingestion & Variable Transformation) */
+        .progress-panel {
+            background: var(--bg-surface);
+            border: 1px solid var(--blue-primary);
+            border-radius: 8px;
+            padding: 10px 12px;
             display: none;
+            flex-direction: column;
+            gap: 7px;
         }
-        
-        .notification {
-            position: fixed;
-            top: 20px;
-            right: 20px;
-            padding: 15px 25px;
-            border-radius: 8px;
-            color: white;
-            font-weight: 500;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-            z-index: 1000;
-            transform: translateX(100%);
-            animation: slideIn 0.3s forwards, fadeOut 0.5s 2.5s forwards;
+
+        .progress-panel.visible {
+            display: flex;
         }
-        
-        @keyframes slideIn {
-            to { transform: translateX(0); }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--blue-primary);
+            gap: 8px;
         }
-        
-        @keyframes fadeOut {
-            to { opacity: 0; }
-        }
-        
-        .success-notif {
-            background-color: var(--success);
-        }
-        
-        .error-notif {
-            background-color: var(--danger);
-        }
-        
-        .correlation-result {
-            margin-top: 20px;
-            padding: 15px;
-            background-color: rgba(52, 152, 219, 0.1);
-            border-radius: 8px;
-        }
-        
-        .spinner {
-            border: 4px solid rgba(0,0,0,0.1);
-            border-left-color: var(--primary);
+
+        .progress-spinner {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border: 2px solid var(--blue-soft);
+            border-top-color: var(--blue-primary);
             border-radius: 50%;
-            width: 30px;
-            height: 30px;
-            animation: spin 1s linear infinite;
-            margin: 20px auto;
-            display: none;
+            animation: spin 0.75s linear infinite;
+            flex-shrink: 0;
         }
-        
+
         @keyframes spin {
             to { transform: rotate(360deg); }
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 9px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--blue-primary), var(--beige-accent));
+            transition: width 0.12s linear;
+        }
+
+        .progress-detail {
+            font-size: 0.74rem;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .field-group label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .input-control {
+            width: 100%;
+            padding: 8px 10px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--bg-input);
+            color: var(--text-primary);
+            font-size: 0.86rem;
+            outline: none;
+        }
+
+        .input-control:focus {
+            border-color: var(--blue-primary);
+        }
+
+        .btn {
+            padding: 9px 14px;
+            border-radius: 6px;
+            border: 1px solid transparent;
+            font-size: 0.86rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: background-color 0.15s ease, opacity 0.15s ease;
+        }
+
+        .btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: var(--blue-primary);
+            color: #ffffff;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: var(--blue-hover);
+        }
+
+        .btn-secondary {
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            border-color: var(--border-strong);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: var(--bg-hover);
+        }
+
+        .btn-danger {
+            background: var(--danger-soft);
+            color: var(--danger);
+            border-color: var(--danger);
+            padding: 5px 9px;
+            font-size: 0.76rem;
+        }
+
+        .btn-danger:hover {
+            background: var(--danger);
+            color: #ffffff;
+        }
+
+        /* Stored Datasets Registry List */
+        .dataset-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 360px;
+            overflow-y: auto;
+        }
+
+        .dataset-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 12px;
+            cursor: pointer;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .dataset-card:hover {
+            border-color: var(--blue-primary);
+            background: var(--bg-hover);
+        }
+
+        .dataset-card.active {
+            border-color: var(--blue-primary);
+            box-shadow: inset 3px 0 0 var(--blue-primary);
+            background: var(--blue-soft);
+        }
+
+        .dataset-card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .dataset-name {
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: var(--text-primary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .dataset-meta {
+            font-size: 0.76rem;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Main Unified Exploratory Workspace */
+        .workspace {
+            padding: 22px 26px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            min-width: 0;
+        }
+
+        /* Regression & Variable Transformation Drawer/Panel */
+        .regression-suite-drawer {
+            background: var(--bg-surface);
+            border: 2px solid var(--blue-primary);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+            display: none;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .regression-suite-drawer.open {
+            display: flex;
+        }
+
+        .suite-grid {
+            display: grid;
+            grid-template-columns: 0.9fr 1.3fr;
+            gap: 18px;
+        }
+
+        @media (max-width: 1240px) {
+            .suite-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .suite-subcard {
+            background: var(--bg-subtle);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .suite-subcard h3 {
+            font-size: 0.95rem;
+            color: var(--blue-primary);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 8px;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .mapping-table-wrap {
+            max-height: 210px;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--bg-input);
+        }
+
+        .mapping-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.82rem;
+        }
+
+        .mapping-table th {
+            background: var(--bg-surface);
+            color: var(--text-secondary);
+            padding: 7px 10px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+
+        .mapping-table td {
+            padding: 6px 10px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-primary);
+        }
+
+        .mapping-table input[type="number"] {
+            width: 110px;
+            padding: 5px 8px;
+            border-radius: 5px;
+            border: 1px solid var(--border-strong);
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            font-weight: 700;
+        }
+
+        .preset-row {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .preset-chip {
+            font-size: 0.74rem;
+            padding: 4px 8px;
+            border-radius: 6px;
+            background: var(--beige-badge-bg);
+            color: var(--beige-badge-text);
+            border: 1px solid var(--beige-accent);
+            cursor: pointer;
+            font-weight: 700;
+        }
+
+        .preset-chip:hover {
+            background: var(--blue-soft);
+            color: var(--blue-primary);
+            border-color: var(--blue-primary);
+        }
+
+        .reg-controls-top {
+            display: grid;
+            grid-template-columns: 1fr 1fr 135px;
+            gap: 10px;
+        }
+
+        @media (max-width: 720px) {
+            .reg-controls-top {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .ci-input-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .ci-input-wrap input {
+            padding-right: 26px;
+            font-weight: 700;
+        }
+
+        .ci-input-suffix {
+            position: absolute;
+            right: 9px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+
+        /* Multivariate Y Outcome Pill Checklist */
+        .multi-y-box {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .multi-y-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+        }
+
+        .multi-y-actions {
+            display: flex;
+            gap: 6px;
+        }
+
+        .mini-link-btn {
+            background: transparent;
+            border: none;
+            color: var(--blue-primary);
+            font-size: 0.74rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .multi-y-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            max-height: 105px;
+            overflow-y: auto;
+        }
+
+        .y-pill-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 9px;
+            border-radius: 6px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            cursor: pointer;
+            user-select: none;
+            transition: border-color 0.12s ease, background-color 0.12s ease;
+        }
+
+        .y-pill-label:hover {
+            border-color: var(--blue-primary);
+        }
+
+        .y-pill-label input[type="checkbox"] {
+            accent-color: var(--blue-primary);
+            cursor: pointer;
+        }
+
+        .y-color-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+
+        .validation-banner {
+            padding: 9px 12px;
+            border-radius: 7px;
+            font-size: 0.8rem;
+            line-height: 1.4;
+            border: 1px solid var(--beige-accent);
+            background: var(--beige-badge-bg);
+            color: var(--beige-badge-text);
+        }
+
+        .validation-banner.error {
+            border-color: var(--danger);
+            background: var(--danger-soft);
+            color: var(--danger);
+            font-weight: 600;
+        }
+
+        /* Multivariate Regression Results Table */
+        .reg-results-wrap {
+            max-height: 215px;
+            overflow: auto;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--bg-surface);
+        }
+
+        .reg-results-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.79rem;
+        }
+
+        .reg-results-table th {
+            position: sticky;
+            top: 0;
+            background: var(--bg-subtle);
+            color: var(--text-secondary);
+            padding: 7px 9px;
+            text-align: left;
+            border-bottom: 1px solid var(--blue-primary);
+            white-space: nowrap;
+        }
+
+        .reg-results-table td {
+            padding: 6px 9px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-primary);
+            white-space: nowrap;
+        }
+
+        .sig-badge {
+            display: inline-block;
+            padding: 1px 5px;
+            border-radius: 4px;
+            font-size: 0.71rem;
+            font-weight: 700;
+            margin-left: 4px;
+        }
+
+        .sig-badge.sig {
+            background: rgba(74, 222, 128, 0.16);
+            color: var(--success);
+            border: 1px solid var(--success);
+        }
+
+        .sig-badge.ns {
+            background: var(--bg-subtle);
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+        }
+
+        /* KPI Summary Strip */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 14px;
+        }
+
+        .kpi-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-top: 3px solid var(--blue-primary);
+            border-radius: 10px;
+            padding: 14px 16px;
+            box-shadow: var(--shadow);
+        }
+
+        .kpi-card.beige-accent {
+            border-top-color: var(--beige-accent);
+        }
+
+        .kpi-label {
+            font-size: 0.76rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+            font-weight: 700;
+        }
+
+        .kpi-value {
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin-top: 4px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .kpi-sub {
+            font-size: 0.76rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        /* Two-Column Analytic Row */
+        .analytics-grid {
+            display: grid;
+            grid-template-columns: 1.15fr 1fr;
+            gap: 18px;
+        }
+
+        @media (max-width: 1220px) {
+            .analytics-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 18px;
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            min-width: 0;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .card-header h2 {
+            font-size: 1.02rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .card-badge {
+            font-size: 0.75rem;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: var(--beige-badge-bg);
+            color: var(--beige-badge-text);
+            border: 1px solid var(--border);
+            font-weight: 600;
+        }
+
+        /* Descriptive Column Profiler Grid */
+        .stats-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+            gap: 12px;
+            max-height: 360px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .col-stat-box {
+            background: var(--bg-subtle);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 11px 12px;
+            font-size: 0.81rem;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .col-stat-title {
+            font-weight: 700;
+            color: var(--blue-primary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 4px;
+            margin-bottom: 2px;
+        }
+
+        .col-type-tag {
+            font-size: 0.68rem;
+            padding: 1px 6px;
+            border-radius: 4px;
+            background: var(--bg-surface);
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            color: var(--text-secondary);
+        }
+
+        .stat-row strong {
+            color: var(--text-primary);
+        }
+
+        /* Correlation & Native SVG Scatter Plot */
+        .corr-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 10px;
+            align-items: end;
+        }
+
+        @media (max-width: 640px) {
+            .corr-controls {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .corr-summary-banner {
+            background: var(--bg-subtle);
+            border: 1px solid var(--beige-accent);
+            border-radius: 8px;
+            padding: 10px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 0.85rem;
+        }
+
+        .scatter-wrap {
+            width: 100%;
+            height: 250px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .scatter-wrap svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* Data Explorer Filter & Table */
+        .explorer-toolbar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .explorer-toolbar .search-box {
+            flex: 1 1 240px;
+        }
+
+        .column-filters-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .column-filters-row .mini-filter {
+            flex: 1 1 150px;
+            min-width: 130px;
+        }
+
+        .table-scroll {
+            width: 100%;
+            overflow-x: auto;
+            max-height: 410px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+
+        table.data-grid {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.84rem;
+        }
+
+        table.data-grid thead th {
+            position: sticky;
+            top: 0;
+            background: var(--bg-subtle);
+            color: var(--text-primary);
+            font-weight: 700;
+            text-align: left;
+            padding: 10px 12px;
+            border-bottom: 2px solid var(--blue-primary);
+            white-space: nowrap;
+            z-index: 2;
+        }
+
+        table.data-grid tbody td {
+            padding: 9px 12px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-secondary);
+            white-space: nowrap;
+            max-width: 280px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        table.data-grid tbody tr:hover {
+            background: var(--bg-hover);
+        }
+
+        table.data-grid tbody tr:hover td {
+            color: var(--text-primary);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 36px 16px;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Toast Notifications */
+        .toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .toast {
+            padding: 11px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #ffffff;
+            background: var(--blue-primary);
+            border: 1px solid var(--beige-accent);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+            animation: fadeSlide 0.2s ease;
+        }
+
+        .toast.error {
+            background: var(--danger);
+        }
+
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
         }
     </style>
 </head>
 <body>
-    <header>
-        <div class="container">
-            <h1>UltraWeb</h1>
-            <p>Crack the code</p>
+    <!-- Unified Top Admin Header -->
+    <header class="topbar">
+        <div class="brand">
+            <!-- Custom SVG Logo converted from UltraWeb.jpg -->
+            <svg class="brand-logo" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="UltraWeb Logo">
+                <defs>
+                    <linearGradient id="uwFaceGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#2ea3f2"/>
+                        <stop offset="65%" stop-color="#0d6efd"/>
+                        <stop offset="100%" stop-color="#084298"/>
+                    </linearGradient>
+                    <linearGradient id="uwHairGrad" x1="0%" y1="0%" x2="100%" y2="80%">
+                        <stop offset="0%" stop-color="#1982d8"/>
+                        <stop offset="100%" stop-color="#062c65"/>
+                    </linearGradient>
+                </defs>
+                <rect width="120" height="120" fill="#f7f1c6"/>
+                <g fill="#1274c9" font-family="Impact, Arial Black, sans-serif" font-weight="900" opacity="0.9">
+                    <text x="6" y="24" font-size="22" transform="rotate(-18 14 18)">1</text>
+                    <text x="27" y="19" font-size="18" transform="rotate(10 32 15)">3</text>
+                    <text x="86" y="21" font-size="22" transform="rotate(12 94 16)">3</text>
+                    <text x="8" y="45" font-size="15" transform="rotate(-12 12 40)">3</text>
+                    <text x="98" y="48" font-size="16" transform="rotate(8 102 44)">8</text>
+                    <text x="5" y="74" font-size="16" transform="rotate(-8 10 70)">8</text>
+                    <text x="100" y="78" font-size="17" transform="rotate(14 104 72)">8</text>
+                    <text x="8" y="102" font-size="15">3</text>
+                    <text x="22" y="96" font-size="14">11</text>
+                    <text x="94" y="104" font-size="15">8</text>
+                </g>
+                <path d="M12,120 C16,97 32,89 45,86 L75,86 C89,89 104,97 109,120 Z" fill="#0d6efd" stroke="#081426" stroke-width="3.2"/>
+                <path d="M44,86 L60,113 L76,86 L67,83 L60,95 L53,83 Z" fill="#f5efe0" stroke="#081426" stroke-width="2.6" stroke-linejoin="round"/>
+                <path d="M55,95 L65,95 L63,104 L66,120 L54,120 L57,104 Z" fill="#0a58ca" stroke="#081426" stroke-width="2.4" stroke-linejoin="round"/>
+                <path d="M42,87 L52,118 M78,87 L68,118" stroke="#081426" stroke-width="2.8" stroke-linecap="round"/>
+                <path d="M47,68 L47,87 L73,87 L73,68 Z" fill="#0b5ed7" stroke="#081426" stroke-width="2.8"/>
+                <path d="M36,34 C35,52 38,67 46,75 C51,80 56,82 60,82 C64,82 69,80 74,75 C82,67 85,52 84,34 Z" fill="url(#uwFaceGrad)" stroke="#081426" stroke-width="3.2" stroke-linejoin="round"/>
+                <path d="M83,46 C89,45 91,53 88,61 C86,65 82,66 80,64" fill="#0d6efd" stroke="#081426" stroke-width="2.8" stroke-linecap="round"/>
+                <path d="M34,42 C29,30 34,15 50,11 C58,9 68,11 76,15 C86,19 91,29 87,42 C85,46 83,48 82,45 C81,36 76,29 66,28 C57,27 49,31 43,27 C39,31 37,37 36,44 Z" fill="url(#uwHairGrad)" stroke="#081426" stroke-width="3" stroke-linejoin="round"/>
+                <path d="M44,19 C54,15 68,16 79,22 M49,24 C58,21 69,22 77,26" fill="none" stroke="#081426" stroke-width="2.2" stroke-linecap="round"/>
+                <path d="M40,42 L55,45 L56,42 L41,39 Z M80,42 L65,45 L64,42 L79,39 Z" fill="#081426"/>
+                <ellipse cx="48" cy="47" rx="4.2" ry="2.3" fill="#ffffff" stroke="#081426" stroke-width="1.6"/>
+                <circle cx="48.5" cy="47" r="1.6" fill="#081426"/>
+                <ellipse cx="72" cy="47" rx="4.2" ry="2.3" fill="#ffffff" stroke="#081426" stroke-width="1.6"/>
+                <circle cx="71.5" cy="47" r="1.6" fill="#081426"/>
+                <path d="M60,45 L57,60 L62,61" fill="none" stroke="#081426" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M51,68 Q60,66 69,68" fill="none" stroke="#081426" stroke-width="2.6" stroke-linecap="round"/>
+                <path d="M56,73 Q60,74 64,73" fill="none" stroke="#081426" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+
+            <div class="brand-text">
+                <h1>UltraWeb <span class="brand-pill">Data Science Admin</span></h1>
+                <p>Unified Local-First Exploratory Analytics &amp; IndexedDB Store</p>
+            </div>
+        </div>
+
+        <div class="topbar-controls">
+            <!-- Regression & Transform Suite Launcher to the left of Active Dataset -->
+            <button type="button" class="regression-launch-btn" id="toggleRegressionSuiteBtn" aria-expanded="false">
+                <span>ƒ(x)</span>
+                <span>Regression &amp; Transform Suite</span>
+            </button>
+
+            <div class="active-db-indicator">
+                <label for="activeDatasetSelect">Active Dataset:</label>
+                <select id="activeDatasetSelect">
+                    <option value="">No datasets ingested</option>
+                </select>
+            </div>
+
+            <button type="button" class="theme-btn" id="themeToggleBtn" aria-label="Toggle Light and Dark Theme">
+                <span id="themeIcon">☀</span>
+                <span id="themeLabel">Light Mode</span>
+            </button>
         </div>
     </header>
-    
-    <div class="container">
-        <div class="tabs">
-            <div class="tab active" data-tab="upload">Upload CSV</div>
-            <div class="tab" data-tab="explore">Data Explorer</div>
-            <div class="tab" data-tab="stats">Statistics</div>
-            <div class="tab" data-tab="correlation">Correlations</div>
-            <div class="tab" data-tab="admin">Admin Panel</div>
-        </div>
-        
-        <!-- Upload Tab -->
-        <div id="upload" class="tab-content active">
-            <div class="card">
-                <h2 class="card-title">Upload CSV File</h2>
-                <div class="form-group">
-                    <label for="csvFile">Select CSV File</label>
-                    <input type="file" id="csvFile" accept=".csv">
+
+    <!-- Unified Admin Shell -->
+    <div class="admin-shell">
+        <!-- Left Sidebar: Chunked CSV Ingestion & Dataset Management -->
+        <aside class="sidebar">
+            <div class="panel-section">
+                <div class="section-heading">
+                    <span>1. Chunked CSV Ingestion</span>
+                    <span>IndexedDB</span>
                 </div>
-                <div class="form-group">
-                    <label for="dbName">Database Name</label>
-                    <input type="text" id="dbName" placeholder="Enter database name">
+
+                <div class="dropzone" id="csvDropzone" tabindex="0" role="button" aria-label="Select or Drop CSV File">
+                    <div class="dropzone-title" id="dropzoneTitle">Click or Drop CSV File Here</div>
+                    <div class="dropzone-sub" id="dropzoneSub">Streams &amp; batches large CSVs directly into IndexedDB</div>
+                    <input type="file" id="csvFileInput" accept=".csv,text/csv" hidden>
                 </div>
-                <button id="uploadBtn">Upload & Process</button>
-                <div class="spinner" id="uploadSpinner"></div>
-            </div>
-            
-            <div class="card">
-                <h2 class="card-title">Stored Databases</h2>
-                <div id="dbList"></div>
-            </div>
-        </div>
-        
-        <!-- Explore Tab -->
-        <div id="explore" class="tab-content">
-            <div class="card">
-                <h2 class="card-title">Select Database</h2>
-                <div class="form-group">
-                    <select id="exploreDbSelect"></select>
+
+                <!-- Live Chunked Upload Progress Telemetry -->
+                <div class="progress-panel" id="uploadProgressPanel" role="status" aria-live="polite">
+                    <div class="progress-header">
+                        <span style="display:inline-flex; align-items:center; gap:6px;">
+                            <span class="progress-spinner"></span>
+                            <span id="uploadPhaseLabel">Streaming CSV chunks...</span>
+                        </span>
+                        <span id="uploadPercentLabel">0%</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="uploadProgressFill"></div>
+                    </div>
+                    <div class="progress-detail">
+                        <span id="uploadBatchInfo">Chunk 0</span>
+                        <span id="uploadRowsInfo">0 rows processed</span>
+                    </div>
                 </div>
-            </div>
-            
-            <div class="card">
-                <h2 class="card-title">Search & Filter</h2>
-                <div class="form-group">
-                    <input type="text" id="searchInput" placeholder="Search all fields...">
+
+                <div class="field-group">
+                    <label for="datasetNameInput">Dataset Store Name</label>
+                    <input type="text" id="datasetNameInput" class="input-control" placeholder="e.g., survey_responses_2026">
                 </div>
-                <div id="filterControls"></div>
-            </div>
-            
-            <div class="card">
-                <h2 class="card-title">Data Preview</h2>
-                <div id="tableContainer"></div>
-            </div>
-        </div>
-        
-        <!-- Statistics Tab -->
-        <div id="stats" class="tab-content">
-            <div class="card">
-                <h2 class="card-title">Select Database</h2>
-                <div class="form-group">
-                    <select id="statsDbSelect"></select>
+
+                <div style="display:flex; gap:8px;">
+                    <button type="button" class="btn btn-primary" id="ingestBtn" style="flex:1;">Ingest CSV</button>
+                    <button type="button" class="btn btn-secondary" id="loadSampleBtn" title="Load built-in exploratory sample dataset">Sample</button>
                 </div>
             </div>
-            
-            <div class="card">
-                <h2 class="card-title">Descriptive Statistics</h2>
-                <div id="statsContainer"></div>
-            </div>
-        </div>
-        
-        <!-- Correlation Tab -->
-        <div id="correlation" class="tab-content">
-            <div class="card">
-                <h2 class="card-title">Select Database</h2>
-                <div class="form-group">
-                    <select id="correlationDbSelect"></select>
+
+            <div class="panel-section" style="flex:1;">
+                <div class="section-heading">
+                    <span>2. IndexedDB Datasets</span>
+                    <span id="datasetCountBadge">0</span>
+                </div>
+                <div class="dataset-list" id="datasetList">
+                    <div class="empty-state" style="padding:18px 8px;">No CSV datasets stored yet.</div>
                 </div>
             </div>
-            
-            <div class="card">
-                <h2 class="card-title">Correlation Analysis</h2>
-                <div class="form-group">
-                    <label>Select Variable 1</label>
-                    <select id="var1Select"></select>
+        </aside>
+
+        <!-- Main Unified Exploratory Workspace -->
+        <main class="workspace">
+            <!-- Collapsible Regression & Label-to-Number Transform Suite -->
+            <section class="regression-suite-drawer" id="regressionSuiteDrawer" aria-label="Regression and Variable Transformation Suite">
+                <div class="card-header">
+                    <h2>Regression &amp; Variable Transformation Suite (X &rarr; Y&#8321;, Y&#8322;, &hellip;)</h2>
+                    <div style="display:flex; gap:8px; align-items:center;">
+                        <span class="card-badge">Linear (Continuous X &ge; 10) &bull; Logistic (Binary X) &bull; p-Values &amp; Custom CI</span>
+                        <button type="button" class="btn btn-secondary" id="closeRegressionSuiteBtn" style="padding:4px 10px; font-size:0.78rem;">Close</button>
+                    </div>
                 </div>
-                <div class="form-group">
-                    <label>Select Variable 2</label>
-                    <select id="var2Select"></select>
+
+                <div class="suite-grid">
+                    <!-- Left: Label-to-Numeric Variable Transformer with Dedicated Progress Loader -->
+                    <div class="suite-subcard">
+                        <h3>
+                            <span>A. Transform Variable (Labels &rarr; Numbers)</span>
+                            <span class="card-badge" id="transformDistinctBadge">0 labels</span>
+                        </h3>
+
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                            <div class="field-group">
+                                <label for="transformSourceCol">Source Column</label>
+                                <select id="transformSourceCol" class="input-control"></select>
+                            </div>
+                            <div class="field-group">
+                                <label for="transformTargetCol">New Transformed Column Name</label>
+                                <input type="text" id="transformTargetCol" class="input-control" placeholder="e.g., sentiment_score">
+                            </div>
+                        </div>
+
+                        <div class="preset-row">
+                            <button type="button" class="preset-chip" id="presetBipolarBtn">Preset: Agree/Neutral/Disagree &rarr; 1, 0, -1</button>
+                            <button type="button" class="preset-chip" id="presetOrdinalBtn">Preset: 1, 2, 3...</button>
+                            <button type="button" class="preset-chip" id="presetBinaryBtn">Preset: Binary (1 / 0)</button>
+                        </div>
+
+                        <div class="mapping-table-wrap">
+                            <table class="mapping-table">
+                                <thead>
+                                    <tr>
+                                        <th>Observed Label / Value</th>
+                                        <th>Row Count</th>
+                                        <th>Numeric Code</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="transformMappingBody">
+                                    <tr><td colspan="3" style="text-align:center; color:var(--text-muted);">Select an active dataset column to map labels to numbers.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Dedicated Variable Transformation Progress Loader -->
+                        <div class="progress-panel" id="transformProgressPanel" role="status" aria-live="polite">
+                            <div class="progress-header">
+                                <span style="display:inline-flex; align-items:center; gap:6px;">
+                                    <span class="progress-spinner"></span>
+                                    <span id="transformPhaseLabel">Transforming variable...</span>
+                                </span>
+                                <span id="transformPercentLabel">0%</span>
+                            </div>
+                            <div class="progress-track">
+                                <div class="progress-fill" id="transformProgressFill"></div>
+                            </div>
+                            <div class="progress-detail">
+                                <span id="transformBatchInfo">Batch 0</span>
+                                <span id="transformRowsInfo">0 rows updated</span>
+                            </div>
+                        </div>
+
+                        <button type="button" class="btn btn-primary" id="applyTransformBtn">Create Transformed Column in IndexedDB</button>
+                    </div>
+
+                    <!-- Right: Constrained Multivariate X -> Y1, Y2... Linear & Logistic Regression Engine -->
+                    <div class="suite-subcard">
+                        <h3>
+                            <span>B. Multivariate X &rarr; Y&#8321;, Y&#8322;, &hellip; Regression</span>
+                            <span class="card-badge" id="regModelBadge">Ready</span>
+                        </h3>
+
+                        <div class="reg-controls-top">
+                            <div class="field-group">
+                                <label for="regModelType">Model Type</label>
+                                <select id="regModelType" class="input-control">
+                                    <option value="linear">Linear Regression (OLS)</option>
+                                    <option value="logistic">Logistic Regression (Binary X)</option>
+                                </select>
+                            </div>
+                            <div class="field-group">
+                                <label for="regXSelect">Predictor (X)</label>
+                                <select id="regXSelect" class="input-control"></select>
+                            </div>
+                            <div class="field-group">
+                                <label for="regConfidenceInput">Confidence Level</label>
+                                <div class="ci-input-wrap">
+                                    <input type="number" id="regConfidenceInput" class="input-control" value="95" min="50" max="99.99" step="0.1" aria-label="Confidence Interval Percentage">
+                                    <span class="ci-input-suffix">%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Multivariate Numerical Y Outcome Selector -->
+                        <div class="multi-y-box">
+                            <div class="multi-y-header">
+                                <span>Outcomes (Y — Select 1 or more numerical columns):</span>
+                                <div class="multi-y-actions">
+                                    <button type="button" class="mini-link-btn" id="selectAllYBtn">Select All</button>
+                                    <button type="button" class="mini-link-btn" id="clearAllYBtn">Clear</button>
+                                </div>
+                            </div>
+                            <div class="multi-y-grid" id="regYMultiContainer">
+                                <span style="font-size:0.78rem; color:var(--text-muted);">No numerical Y columns loaded.</span>
+                            </div>
+                        </div>
+
+                        <div class="validation-banner" id="regRuleBanner">
+                            <strong>Linear Mode Rule:</strong> Predictor X must be numerical and continuous (&ge; 10 distinct values, e.g., 1–100 scale or population up to 2 trillion). Select one or more numerical Y outcomes.
+                        </div>
+
+                        <button type="button" class="btn btn-primary" id="fitRegressionBtn">Fit Multivariate X &rarr; Y Model(s)</button>
+
+                        <div class="reg-results-wrap" id="regResultsWrap" style="display:none;">
+                            <table class="reg-results-table">
+                                <thead id="regResultsHead"></thead>
+                                <tbody id="regResultsBody"></tbody>
+                            </table>
+                        </div>
+
+                        <div class="scatter-wrap" id="regPlotContainer" style="height:215px;">
+                            <div class="empty-state" style="padding-top:78px;">Fitted regression curve(s) and confidence bands will render here</div>
+                        </div>
+                    </div>
                 </div>
-                <button id="calculateCorrelation">Calculate Correlation</button>
-                <div class="spinner" id="correlationSpinner"></div>
-                <div id="correlationResult"></div>
-            </div>
-        </div>
-        
-        <!-- Admin Panel Tab -->
-        <div id="admin" class="tab-content">
-            <div class="card">
-                <h2 class="card-title">Database Management</h2>
-                <div class="form-group">
-                    <select id="adminDbSelect"></select>
+            </section>
+
+            <!-- Top KPI Strip -->
+            <section class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-label">Active Dataset</div>
+                    <div class="kpi-value" id="kpiDatasetName">&mdash;</div>
+                    <div class="kpi-sub" id="kpiCreatedAt">Select or ingest a CSV</div>
                 </div>
-                <button id="deleteDbBtn" class="danger">Delete Selected Database</button>
-            </div>
-            
-            <div class="card">
-                <h2 class="card-title">Database Overview</h2>
-                <div id="adminCharts"></div>
-            </div>
-        </div>
+                <div class="kpi-card beige-accent">
+                    <div class="kpi-label">Total Records</div>
+                    <div class="kpi-value" id="kpiRowCount">0</div>
+                    <div class="kpi-sub" id="kpiFilteredCount">0 visible after filters</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Total Columns</div>
+                    <div class="kpi-value" id="kpiColCount">0</div>
+                    <div class="kpi-sub" id="kpiNumericCount">0 numeric &middot; 0 categorical</div>
+                </div>
+                <div class="kpi-card beige-accent">
+                    <div class="kpi-label">Data Completeness</div>
+                    <div class="kpi-value" id="kpiCompleteness">0%</div>
+                    <div class="kpi-sub" id="kpiMissingCount">0 missing cells</div>
+                </div>
+            </section>
+
+            <!-- Middle Row: Column Statistics & Bivariate Correlation Explorer -->
+            <section class="analytics-grid">
+                <!-- Descriptive Statistics Profiler -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Variable Profiler &amp; Descriptive Statistics</h2>
+                        <span class="card-badge" id="statsBadge">Awaiting dataset</span>
+                    </div>
+                    <div class="stats-cards" id="statsContainer">
+                        <div class="empty-state">Ingest or select a dataset to compute min, max, mean, standard deviation, and cardinality.</div>
+                    </div>
+                </div>
+
+                <!-- Correlation & Scatter Plot Explorer -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Bivariate Correlation &amp; Scatter Explorer</h2>
+                        <span class="card-badge" id="corrBadge">Pearson r</span>
+                    </div>
+
+                    <div class="corr-controls">
+                        <div class="field-group">
+                            <label for="varXSelect">X-Axis Variable</label>
+                            <select id="varXSelect" class="input-control"></select>
+                        </div>
+                        <div class="field-group">
+                            <label for="varYSelect">Y-Axis Variable</label>
+                            <select id="varYSelect" class="input-control"></select>
+                        </div>
+                        <button type="button" class="btn btn-primary" id="runCorrBtn">Analyze</button>
+                    </div>
+
+                    <div class="corr-summary-banner" id="corrSummary">
+                        <span>Select two numeric columns to compute correlation.</span>
+                    </div>
+
+                    <div class="scatter-wrap" id="scatterContainer">
+                        <div class="empty-state" style="padding-top:95px;">Scatter plot will render here</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Bottom Row: Unified Data Inspector & Filter Grid -->
+            <section class="card">
+                <div class="card-header">
+                    <h2>Dataset Inspector &amp; Multi-Column Filter</h2>
+                    <div style="display:flex; gap:8px; align-items:center;">
+                        <span class="card-badge" id="tableCountBadge">0 rows</span>
+                        <button type="button" class="btn btn-secondary" id="exportFilteredBtn" style="padding:5px 10px; font-size:0.78rem;">Export Filtered CSV</button>
+                    </div>
+                </div>
+
+                <div class="explorer-toolbar">
+                    <input type="text" id="globalSearchInput" class="input-control search-box" placeholder="Global search across all columns...">
+                    <button type="button" class="btn btn-secondary" id="clearFiltersBtn">Reset Filters</button>
+                </div>
+
+                <div class="column-filters-row" id="columnFiltersContainer"></div>
+
+                <div class="table-scroll" id="tableContainer">
+                    <div class="empty-state">No records loaded. Upload a CSV or click "Sample" in the ingestion panel.</div>
+                </div>
+            </section>
+        </main>
     </div>
-    
+
+    <div class="toast-container" id="toastContainer"></div>
+
     <script>
-        // Global state
-        const state = {
-            currentDb: null,
+        /* ==========================================================================
+           1. PERSISTENT THEME & SERIES COLOR PALETTE
+           ========================================================================== */
+        const THEME_KEY = 'ultraweb_theme_v1';
+        const ACTIVE_DB_KEY = 'ultraweb_active_db_v1';
+        const META_DB_NAME = 'UltraWebMetaDB';
+        const META_STORE_NAME = 'datasets';
+
+        const SERIES_COLORS = [
+            '#2b8cee',
+            '#e6d5b2',
+            '#38bdf8',
+            '#f59e0b',
+            '#34d399',
+            '#a78bfa',
+            '#f472b6',
+            '#fb923c'
+        ];
+
+        function applyTheme(theme) {
+            const normalized = theme === 'light' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', normalized);
+            localStorage.setItem(THEME_KEY, normalized);
+
+            const iconEl = document.getElementById('themeIcon');
+            const labelEl = document.getElementById('themeLabel');
+            if (normalized === 'dark') {
+                iconEl.textContent = '☀';
+                labelEl.textContent = 'Light Mode';
+            } else {
+                iconEl.textContent = '☾';
+                labelEl.textContent = 'Dark Mode';
+            }
+        }
+
+        /* ==========================================================================
+           2. STATISTICAL DISTRIBUTION KERNELS (NORMAL, STUDENT'S T, INCOMPLETE BETA)
+           ========================================================================== */
+        function erfApprox(x) {
+            const sign = x < 0 ? -1 : 1;
+            const ax = Math.abs(x);
+            const t = 1 / (1 + 0.3275911 * ax);
+            const y = 1 - (((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t) * Math.exp(-ax * ax);
+            return sign * y;
+        }
+
+        function normalCDF(z) {
+            return 0.5 * (1 + erfApprox(z / Math.SQRT2));
+        }
+
+        // Acklam's rational approximation for inverse standard normal CDF (probit)
+        function normalQuantile(p) {
+            if (p <= 0) return -Infinity;
+            if (p >= 1) return Infinity;
+            if (p === 0.5) return 0;
+
+            const a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00];
+            const b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01, -1.328068155288572e+01];
+            const c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00];
+            const d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00];
+
+            const pLow = 0.02425;
+            const pHigh = 1 - pLow;
+            let q, r;
+
+            if (p < pLow) {
+                q = Math.sqrt(-2 * Math.log(p));
+                return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) /
+                       ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+            } else if (p <= pHigh) {
+                q = p - 0.5;
+                r = q * q;
+                return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q /
+                       (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+            } else {
+                q = Math.sqrt(-2 * Math.log(1 - p));
+                return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) /
+                        ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+            }
+        }
+
+        function logGamma(z) {
+            const cof = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
+            let x = z;
+            let y = z;
+            let tmp = x + 5.5;
+            tmp -= (x + 0.5) * Math.log(tmp);
+            let ser = 1.000000000190015;
+            for (let j = 0; j < 6; j++) {
+                y += 1;
+                ser += cof[j] / y;
+            }
+            return -tmp + Math.log(2.5066282746310005 * ser / x);
+        }
+
+        function betacf(a, b, x) {
+            const maxIter = 200;
+            const eps = 3e-12;
+            const fpmin = 1e-30;
+            const qab = a + b;
+            const qap = a + 1;
+            const qam = a - 1;
+            let c = 1;
+            let d = 1 - qab * x / qap;
+            if (Math.abs(d) < fpmin) d = fpmin;
+            d = 1 / d;
+            let h = d;
+
+            for (let m = 1; m <= maxIter; m++) {
+                const m2 = 2 * m;
+                let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+                d = 1 + aa * d;
+                if (Math.abs(d) < fpmin) d = fpmin;
+                c = 1 + aa / c;
+                if (Math.abs(c) < fpmin) c = fpmin;
+                d = 1 / d;
+                h *= d * c;
+
+                aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+                d = 1 + aa * d;
+                if (Math.abs(d) < fpmin) d = fpmin;
+                c = 1 + aa / c;
+                if (Math.abs(c) < fpmin) c = fpmin;
+                d = 1 / d;
+                const del = d * c;
+                h *= del;
+                if (Math.abs(del - 1) < eps) break;
+            }
+            return h;
+        }
+
+        function regularizedIncompleteBeta(a, b, x) {
+            if (x <= 0) return 0;
+            if (x >= 1) return 1;
+            const bt = Math.exp(logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+            if (x < (a + 1) / (a + b + 2)) {
+                return bt * betacf(a, b, x) / a;
+            }
+            return 1 - bt * betacf(b, a, 1 - x) / b;
+        }
+
+        function studentTTwoTailedP(tAbs, df) {
+            if (!Number.isFinite(tAbs)) return 0;
+            if (tAbs === 0) return 1;
+            if (df > 2000) {
+                return 2 * (1 - normalCDF(tAbs));
+            }
+            const x = df / (df + tAbs * tAbs);
+            return regularizedIncompleteBeta(0.5 * df, 0.5, x);
+        }
+
+        function studentTCritical(confLevel, df) {
+            const p = 0.5 + confLevel / 2;
+            const z = normalQuantile(p);
+            if (df > 2000) return z;
+
+            // Cornish-Fisher initial guess + Newton-Raphson refinement
+            const z2 = z * z;
+            const z3 = z2 * z;
+            const z5 = z3 * z2;
+            let t = z + (z3 + z) / (4 * df) + (5 * z5 + 16 * z3 + 3 * z) / (96 * df * df);
+
+            const targetTail = 1 - confLevel;
+            for (let i = 0; i < 12; i++) {
+                const pVal = studentTTwoTailedP(t, df);
+                const diff = pVal - targetTail;
+                if (Math.abs(diff) < 1e-11) break;
+                const logPdf = logGamma((df + 1) / 2) - logGamma(df / 2) - 0.5 * Math.log(df * Math.PI) - ((df + 1) / 2) * Math.log(1 + (t * t) / df);
+                const deriv = -2 * Math.exp(logPdf);
+                t -= diff / deriv;
+            }
+            return t;
+        }
+
+        function formatPValue(p) {
+            if (!Number.isFinite(p)) return '—';
+            if (p < 0.0001) return p.toExponential(2);
+            return p.toFixed(4);
+        }
+
+        /* ==========================================================================
+           3. APPLICATION STATE & BATCHED INDEXEDDB STORAGE LAYER
+           ========================================================================== */
+        const appState = {
             databases: [],
-            currentData: [],
-            headers: []
+            activeDbName: '',
+            headers: [],
+            records: [],
+            filteredRecords: [],
+            selectedFile: null,
+            isUploading: false,
+            isTransforming: false
         };
-        
-        // DOM Elements
-        const elements = {
-            tabs: document.querySelectorAll('.tab'),
-            tabContents: document.querySelectorAll('.tab-content'),
-            csvFile: document.getElementById('csvFile'),
-            dbName: document.getElementById('dbName'),
-            uploadBtn: document.getElementById('uploadBtn'),
-            uploadSpinner: document.getElementById('uploadSpinner'),
-            dbList: document.getElementById('dbList'),
-            exploreDbSelect: document.getElementById('exploreDbSelect'),
-            statsDbSelect: document.getElementById('statsDbSelect'),
-            correlationDbSelect: document.getElementById('correlationDbSelect'),
-            adminDbSelect: document.getElementById('adminDbSelect'),
-            searchInput: document.getElementById('searchInput'),
-            filterControls: document.getElementById('filterControls'),
-            tableContainer: document.getElementById('tableContainer'),
-            statsContainer: document.getElementById('statsContainer'),
-            var1Select: document.getElementById('var1Select'),
-            var2Select: document.getElementById('var2Select'),
-            calculateCorrelation: document.getElementById('calculateCorrelation'),
-            correlationSpinner: document.getElementById('correlationSpinner'),
-            correlationResult: document.getElementById('correlationResult'),
-            deleteDbBtn: document.getElementById('deleteDbBtn'),
-            adminCharts: document.getElementById('adminCharts')
-        };
-        
-        // Initialize the application
-        document.addEventListener('DOMContentLoaded', () => {
-            initTabs();
-            loadDatabases();
-            setupEventListeners();
-        });
-        
-        // Tab functionality
-        function initTabs() {
-            elements.tabs.forEach(tab => {
-                tab.addEventListener('click', () => {
-                    // Remove active class from all tabs and contents
-                    elements.tabs.forEach(t => t.classList.remove('active'));
-                    elements.tabContents.forEach(c => c.classList.remove('active'));
-                    
-		    // Get data-tab attribute
-		    const tabId = tab.getAttribute('data-tab');
-			
-                    // Activate clicked tab
-                    tab.classList.add('active');
-                    document.getElementById(tabId).classList.add('active');
-                });
-            });
-        }
-        
-        // Load databases from IndexedDB
-        function loadDatabases() {
-            const request = indexedDB.open('CSVExplorerMeta', 1);
-            
-            request.onupgradeneeded = function(e) {
-                const db = e.target.result;
-                if (!db.objectStoreNames.contains('databases')) {
-                    db.createObjectStore('databases', { keyPath: 'name' });
-                }
-            };
-            
-            request.onsuccess = function(e) {
-                const db = e.target.result;
-                const transaction = db.transaction('databases', 'readonly');
-                const store = transaction.objectStore('databases');
-                const request = store.getAll();
-                
-                request.onsuccess = function() {
-                    state.databases = request.result || [];
-                    renderDatabaseLists();
-                    renderDbList();
+
+        function openMetaDB() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(META_DB_NAME, 1);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(META_STORE_NAME)) {
+                        db.createObjectStore(META_STORE_NAME, { keyPath: 'name' });
+                    }
                 };
+                req.onsuccess = (e) => resolve(e.target.result);
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function getAllDatasetMeta() {
+            const db = await openMetaDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(META_STORE_NAME, 'readonly');
+                const req = tx.objectStore(META_STORE_NAME).getAll();
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function saveDatasetMeta(meta) {
+            const db = await openMetaDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(META_STORE_NAME, 'readwrite');
+                tx.objectStore(META_STORE_NAME).put(meta);
+                tx.oncomplete = () => resolve();
+                tx.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function removeDatasetMeta(name) {
+            const db = await openMetaDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(META_STORE_NAME, 'readwrite');
+                tx.objectStore(META_STORE_NAME).delete(name);
+                tx.oncomplete = () => resolve();
+                tx.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        function createFreshObjectStore(dbName, headers) {
+            return new Promise((resolve, reject) => {
+                const delReq = indexedDB.deleteDatabase(dbName);
+                delReq.onsuccess = delReq.onerror = delReq.onblocked = () => {
+                    const openReq = indexedDB.open(dbName, 1);
+                    openReq.onupgradeneeded = (e) => {
+                        const db = e.target.result;
+                        const store = db.createObjectStore('records', { keyPath: '_id', autoIncrement: true });
+                        headers.forEach((h, idx) => {
+                            try {
+                                store.createIndex(`col_${idx}`, h, { unique: false });
+                            } catch {
+                                // Ignore duplicate or special header names
+                            }
+                        });
+                    };
+                    openReq.onsuccess = (e) => resolve(e.target.result);
+                    openReq.onerror = (e) => reject(e.target.error);
+                };
+            });
+        }
+
+        function writeBatchToDB(db, batchRows) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction('records', 'readwrite');
+                const store = tx.objectStore('records');
+                for (let i = 0; i < batchRows.length; i++) {
+                    const cleanRow = Object.assign({}, batchRows[i]);
+                    delete cleanRow._id;
+                    store.add(cleanRow);
+                }
+                tx.oncomplete = () => resolve();
+                tx.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function storeDatasetRecordsBatched(dbName, headers, rows, onProgress) {
+            const db = await createFreshObjectStore(dbName, headers);
+            const batchSize = 2500;
+            const totalRows = rows.length;
+            const totalBatches = Math.max(1, Math.ceil(totalRows / batchSize));
+
+            try {
+                for (let b = 0; b < totalBatches; b++) {
+                    const start = b * batchSize;
+                    const end = Math.min(start + batchSize, totalRows);
+                    const slice = rows.slice(start, end);
+                    await writeBatchToDB(db, slice);
+                    if (onProgress) {
+                        onProgress({
+                            batchIndex: b + 1,
+                            totalBatches,
+                            writtenRows: end,
+                            totalRows
+                        });
+                    }
+                    await new Promise(r => setTimeout(r, 0));
+                }
+            } finally {
+                db.close();
+            }
+        }
+
+        function readDatasetRecords(dbName) {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(dbName);
+                req.onsuccess = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains('records')) {
+                        db.close();
+                        resolve([]);
+                        return;
+                    }
+                    const tx = db.transaction('records', 'readonly');
+                    const getReq = tx.objectStore('records').getAll();
+                    getReq.onsuccess = () => {
+                        db.close();
+                        resolve(getReq.result || []);
+                    };
+                    getReq.onerror = (err) => {
+                        db.close();
+                        reject(err.target.error);
+                    };
+                };
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        /* ==========================================================================
+           4. PROGRESS HELPERS & STREAMING CSV PARSER
+           ========================================================================== */
+        function updateProgressTelemetry(prefix, { visible, phase, percent, batchText, rowsText }) {
+            const panel = document.getElementById(`${prefix}ProgressPanel`);
+            if (!visible) {
+                panel.classList.remove('visible');
+                return;
+            }
+            panel.classList.add('visible');
+            if (phase !== undefined) document.getElementById(`${prefix}PhaseLabel`).textContent = phase;
+            if (percent !== undefined) {
+                const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+                document.getElementById(`${prefix}PercentLabel`).textContent = `${clamped}%`;
+                document.getElementById(`${prefix}ProgressFill`).style.width = `${clamped}%`;
+            }
+            if (batchText !== undefined) document.getElementById(`${prefix}BatchInfo`).textContent = batchText;
+            if (rowsText !== undefined) document.getElementById(`${prefix}RowsInfo`).textContent = rowsText;
+        }
+
+        async function parseCSVFileInChunks(file, onChunkProgress) {
+            const CHUNK_SIZE = 256 * 1024;
+            const totalBytes = file.size;
+            let offset = 0;
+            let chunkCount = 0;
+
+            const decoder = new TextDecoder('utf-8');
+            let headers = null;
+            const records = [];
+
+            let currentRow = [];
+            let currentVal = '';
+            let inQuotes = false;
+            let pendingCR = false;
+
+            const finalizeRow = () => {
+                currentRow.push(currentVal.trim());
+                currentVal = '';
+                if (currentRow.some(cell => cell !== '')) {
+                    if (!headers) {
+                        headers = currentRow.map((h, idx) => h || `column_${idx + 1}`);
+                    } else {
+                        const obj = {};
+                        for (let c = 0; c < headers.length; c++) {
+                            obj[headers[c]] = currentRow[c] !== undefined ? currentRow[c] : '';
+                        }
+                        records.push(obj);
+                    }
+                }
+                currentRow = [];
             };
-        }
-        
-        // Render database lists in all select elements
-        function renderDatabaseLists() {
-            const dbs = state.databases.map(db => db.name);
-            
-            // Clear and populate selects
-            [elements.exploreDbSelect, elements.statsDbSelect, 
-             elements.correlationDbSelect, elements.adminDbSelect].forEach(select => {
-                select.innerHTML = '';
-                const option = document.createElement('option');
-                option.value = '';
-                option.textContent = 'Select a database';
-                select.appendChild(option);
-                
-                dbs.forEach(dbName => {
-                    const option = document.createElement('option');
-                    option.value = dbName;
-                    option.textContent = dbName;
-                    select.appendChild(option);
-                });
-            });
-        }
-        
-        // Render database list in upload tab
-        function renderDbList() {
-            elements.dbList.innerHTML = '';
-            
-            if (state.databases.length === 0) {
-                elements.dbList.innerHTML = '<p>No databases found</p>';
-                return;
+
+            while (offset < totalBytes) {
+                const sliceBlob = file.slice(offset, offset + CHUNK_SIZE);
+                const buffer = await sliceBlob.arrayBuffer();
+                offset += buffer.byteLength;
+                chunkCount++;
+
+                const isLastChunk = offset >= totalBytes;
+                const text = decoder.decode(buffer, { stream: !isLastChunk });
+
+                for (let i = 0; i < text.length; i++) {
+                    const ch = text[i];
+
+                    if (pendingCR) {
+                        pendingCR = false;
+                        if (ch === '\n') continue;
+                    }
+
+                    if (inQuotes) {
+                        if (ch === '"') {
+                            if (i + 1 < text.length && text[i + 1] === '"') {
+                                currentVal += '"';
+                                i++;
+                            } else {
+                                inQuotes = false;
+                            }
+                        } else {
+                            currentVal += ch;
+                        }
+                    } else {
+                        if (ch === '"') {
+                            inQuotes = true;
+                        } else if (ch === ',') {
+                            currentRow.push(currentVal.trim());
+                            currentVal = '';
+                        } else if (ch === '\r') {
+                            pendingCR = true;
+                            finalizeRow();
+                        } else if (ch === '\n') {
+                            finalizeRow();
+                        } else {
+                            currentVal += ch;
+                        }
+                    }
+                }
+
+                if (onChunkProgress) {
+                    onChunkProgress({
+                        bytesRead: offset,
+                        totalBytes,
+                        chunkCount,
+                        parsedRows: records.length
+                    });
+                }
+                await new Promise(r => setTimeout(r, 0));
             }
-            
-            const ul = document.createElement('ul');
-            ul.style.listStyleType = 'none';
-            ul.style.padding = '0';
-            
-            state.databases.forEach(db => {
-                const li = document.createElement('li');
-                li.style.padding = '10px';
-                li.style.borderBottom = '1px solid #eee';
-                li.style.display = 'flex';
-                li.style.justifyContent = 'space-between';
-                li.style.alignItems = 'center';
-                
-                const nameSpan = document.createElement('span');
-                nameSpan.textContent = db.name;
-                nameSpan.style.fontWeight = 'bold';
-                
-                const infoSpan = document.createElement('span');
-                infoSpan.textContent = `${db.recordCount} records, ${db.headers.length} columns`;
-                infoSpan.style.fontSize = '0.9rem';
-                infoSpan.style.color = '#777';
-                
-                li.appendChild(nameSpan);
-                li.appendChild(infoSpan);
-                ul.appendChild(li);
-            });
-            
-            elements.dbList.appendChild(ul);
-        }
-        
-        // Setup event listeners
-        function setupEventListeners() {
-            // CSV Upload
-            elements.uploadBtn.addEventListener('click', handleFileUpload);
-            
-            // Database selection
-            elements.exploreDbSelect.addEventListener('change', function() {
-                state.currentDb = this.value;
-                loadDatabaseData(state.currentDb);
-            });
-            
-            elements.statsDbSelect.addEventListener('change', function() {
-                state.currentDb = this.value;
-                loadDatabaseData(state.currentDb);
-            });
-            
-            elements.correlationDbSelect.addEventListener('change', function() {
-                state.currentDb = this.value;
-                loadDatabaseData(state.currentDb);
-            });
-            
-            elements.adminDbSelect.addEventListener('change', function() {
-                state.currentDb = this.value;
-                renderAdminCharts();
-            });
-            
-            // Search functionality
-            elements.searchInput.addEventListener('input', function() {
-                filterData();
-            });
-            
-            // Correlation calculation
-            elements.calculateCorrelation.addEventListener('click', calculateCorrelation);
-            
-            // Database deletion
-            elements.deleteDbBtn.addEventListener('click', deleteDatabase);
-        }
-        
-        // Handle file upload
-        function handleFileUpload() {
-            const file = elements.csvFile.files[0];
-            const dbName = elements.dbName.value.trim();
-            
-            if (!file) {
-                showNotification('Please select a CSV file', 'error');
-                return;
+
+            if (currentVal.length > 0 || currentRow.length > 0) {
+                finalizeRow();
             }
-            
-            if (!dbName) {
-                showNotification('Please enter a database name', 'error');
-                return;
+
+            if (!headers || records.length === 0) {
+                throw new Error('CSV must include a header row and at least one data row.');
             }
-            
-            // Show spinner
-            elements.uploadSpinner.style.display = 'block';
-            
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                const csvData = e.target.result;
-                processCsvData(csvData, dbName);
-            };
-            reader.readAsText(file);
+
+            return { headers, records };
         }
-        
-        // Process CSV data
-        function processCsvData(csvData, dbName) {
-            const lines = csvData.split('\n');
+
+        function parseCSVString(text) {
+            const lines = text.replace(/\r\n/g, '\n').split('\n').filter(l => l.trim() !== '');
             const headers = lines[0].split(',').map(h => h.trim());
-            const data = [];
-            
-            // Parse CSV lines
-            for (let i = 1; i < lines.length; i++) {
-                const line = lines[i].trim();
-                if (!line) continue;
-                
-                const values = line.split(',');
+            const records = lines.slice(1).map(line => {
+                const vals = line.split(',');
                 const obj = {};
-                
-                for (let j = 0; j < headers.length; j++) {
-                    obj[headers[j]] = values[j] ? values[j].trim() : '';
+                headers.forEach((h, i) => { obj[h] = (vals[i] ?? '').trim(); });
+                return obj;
+            });
+            return { headers, records };
+        }
+
+        /* ==========================================================================
+           5. UNIFIED WORKSPACE RENDERING & VARIABLE COLUMN INSPECTION
+           ========================================================================== */
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function showToast(message, isError = false) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = 'toast' + (isError ? ' error' : '');
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3400);
+        }
+
+        function analyzeColumnProfile(header) {
+            let validCount = 0;
+            let numericCount = 0;
+            const distinctValues = new Set();
+            const distinctNumeric = new Set();
+
+            for (const row of appState.records) {
+                const raw = row[header];
+                if (raw === '' || raw === null || raw === undefined) continue;
+                const strVal = String(raw).trim();
+                if (!strVal) continue;
+                validCount++;
+                distinctValues.add(strVal);
+
+                const num = Number(strVal);
+                if (Number.isFinite(num)) {
+                    numericCount++;
+                    distinctNumeric.add(num);
                 }
-                
-                data.push(obj);
             }
-            
-            // Store in IndexedDB
-            storeInIndexedDB(dbName, headers, data);
+
+            const isNumeric = validCount > 0 && (numericCount / validCount) >= 0.9;
+            return {
+                header,
+                validCount,
+                isNumeric,
+                distinctCount: isNumeric ? distinctNumeric.size : distinctValues.size,
+                isContinuous: isNumeric && distinctNumeric.size >= 10,
+                isBinary: isNumeric && distinctNumeric.size === 2
+            };
         }
-        
-        // Store data in IndexedDB
-        function storeInIndexedDB(dbName, headers, data) {
-            const request = indexedDB.open(dbName, 1);
-            
-            request.onupgradeneeded = function(e) {
-                const db = e.target.result;
-                const store = db.createObjectStore('data', { keyPath: 'id', autoIncrement: true });
-                
-                // Create indexes for all headers
-                headers.forEach(header => {
-                    store.createIndex(header, header, { unique: false });
+
+        async function refreshDatasetRegistry(selectDbName = null) {
+            appState.databases = await getAllDatasetMeta();
+            appState.databases.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+
+            document.getElementById('datasetCountBadge').textContent = String(appState.databases.length);
+
+            const topSelect = document.getElementById('activeDatasetSelect');
+            topSelect.innerHTML = '';
+
+            if (appState.databases.length === 0) {
+                const opt = document.createElement('option');
+                opt.value = '';
+                opt.textContent = 'No datasets ingested';
+                topSelect.appendChild(opt);
+            } else {
+                appState.databases.forEach(db => {
+                    const opt = document.createElement('option');
+                    opt.value = db.name;
+                    opt.textContent = `${db.name} (${db.recordCount.toLocaleString()} rows)`;
+                    topSelect.appendChild(opt);
                 });
-            };
-            
-            request.onsuccess = function(e) {
-                const db = e.target.result;
-                const transaction = db.transaction('data', 'readwrite');
-                const store = transaction.objectStore('data');
-                
-                // Add all data records
-                data.forEach(record => {
-                    store.add(record);
-                });
-                
-                transaction.oncomplete = function() {
-                    // Save metadata
-                    saveDatabaseMeta(dbName, headers, data.length);
-                    
-                    // Hide spinner
-                    elements.uploadSpinner.style.display = 'none';
-                    
-                    // Reset form
-                    elements.csvFile.value = '';
-                    elements.dbName.value = '';
-                    
-                    showNotification('Database created successfully!', 'success');
-                };
-                
-                transaction.onerror = function() {
-                    elements.uploadSpinner.style.display = 'none';
-                    showNotification('Error storing data', 'error');
-                };
-            };
-            
-            request.onerror = function() {
-                elements.uploadSpinner.style.display = 'none';
-                showNotification('Error creating database', 'error');
-            };
-        }
-        
-        // Save database metadata
-        function saveDatabaseMeta(dbName, headers, recordCount) {
-            const metaDbRequest = indexedDB.open('CSVExplorerMeta', 1);
-            
-            metaDbRequest.onsuccess = function(e) {
-                const db = e.target.result;
-                const transaction = db.transaction('databases', 'readwrite');
-                const store = transaction.objectStore('databases');
-                
-                const meta = {
-                    name: dbName,
-                    headers: headers,
-                    recordCount: recordCount,
-                    createdAt: new Date().toISOString()
-                };
-                
-                store.put(meta);
-                
-                transaction.oncomplete = function() {
-                    // Update state and UI
-                    state.databases.push(meta);
-                    renderDatabaseLists();
-                    renderDbList();
-                };
-            };
-        }
-        
-        // Load database data
-        function loadDatabaseData(dbName) {
-            const request = indexedDB.open(dbName);
-            
-            request.onsuccess = function(e) {
-                const db = e.target.result;
-                const transaction = db.transaction('data', 'readonly');
-                const store = transaction.objectStore('data');
-                const request = store.getAll();
-                
-                request.onsuccess = function() {
-                    state.currentData = request.result;
-                    
-                    // Find headers from metadata
-                    const meta = state.databases.find(db => db.name === dbName);
-                    if (meta) {
-                        state.headers = meta.headers;
-                        
-                        // Render UI based on active tab
-                        const activeTab = document.querySelector('.tab.active').dataset.tab;
-                        
-                        if (activeTab === 'explore') {
-                            renderFilterControls();
-                            renderDataTable();
-                        } else if (activeTab === 'stats') {
-                            renderStatistics();
-                        } else if (activeTab === 'correlation') {
-                            renderVariableSelects();
-                        }
-                    }
-                };
-            };
-        }
-        
-        // Render filter controls
-        function renderFilterControls() {
-            elements.filterControls.innerHTML = '';
-            
-            state.headers.forEach(header => {
-                const div = document.createElement('div');
-                div.className = 'form-group';
-                div.style.flex = '1 0 200px';
-                div.style.marginRight = '10px';
-                
-                const label = document.createElement('label');
-                label.textContent = header;
-                label.htmlFor = `filter-${header}`;
-                
-                const input = document.createElement('input');
-                input.type = 'text';
-                input.id = `filter-${header}`;
-                input.placeholder = `Filter ${header}...`;
-                input.dataset.column = header;
-                
-                input.addEventListener('input', filterData);
-                
-                div.appendChild(label);
-                div.appendChild(input);
-                elements.filterControls.appendChild(div);
-            });
-            
-            // Add flex container for responsive layout
-            elements.filterControls.style.display = 'flex';
-            elements.filterControls.style.flexWrap = 'wrap';
-        }
-        
-        // Filter data based on inputs
-        function filterData() {
-            const searchTerm = elements.searchInput.value.toLowerCase();
-            const columnFilters = {};
-            
-            // Get all column filter values
-            state.headers.forEach(header => {
-                const filterInput = document.getElementById(`filter-${header}`);
-                if (filterInput) {
-                    const value = filterInput.value.toLowerCase();
-                    if (value) {
-                        columnFilters[header] = value;
-                    }
-                }
-            });
-            
-            // Filter data
-            const filteredData = state.currentData.filter(row => {
-                // Global search
-                if (searchTerm) {
-                    let found = false;
-                    for (const key in row) {
-                        if (row[key].toLowerCase().includes(searchTerm)) {
-                            found = true;
-                            break;
-                        }
-                    }
-                    if (!found) return false;
-                }
-                
-                // Column filters
-                for (const column in columnFilters) {
-                    if (!row[column] || !row[column].toLowerCase().includes(columnFilters[column])) {
-                        return false;
-                    }
-                }
-                
-                return true;
-            });
-            
-            renderDataTable(filteredData);
-        }
-        
-        // Render data table
-        function renderDataTable(data = state.currentData) {
-            if (!data || data.length === 0) {
-                elements.tableContainer.innerHTML = '<p>No data available</p>';
+            }
+
+            const listEl = document.getElementById('datasetList');
+            listEl.innerHTML = '';
+
+            if (appState.databases.length === 0) {
+                listEl.innerHTML = '<div class="empty-state" style="padding:18px 8px;">No CSV datasets stored yet.</div>';
+                clearWorkspace();
                 return;
             }
-            
-            const table = document.createElement('table');
-            
-            // Create header row
-            const thead = document.createElement('thead');
-            const headerRow = document.createElement('tr');
-            
-            state.headers.forEach(header => {
-                const th = document.createElement('th');
-                th.textContent = header;
-                headerRow.appendChild(th);
-            });
-            
-            thead.appendChild(headerRow);
-            table.appendChild(thead);
-            
-            // Create body
-            const tbody = document.createElement('tbody');
-            
-            data.slice(0, 100).forEach(row => { // Limit to first 100 rows for performance
-                const tr = document.createElement('tr');
-                
-                state.headers.forEach(header => {
-                    const td = document.createElement('td');
-                    td.textContent = row[header] || '';
-                    tr.appendChild(td);
+
+            const targetName = selectDbName ||
+                (appState.databases.some(d => d.name === appState.activeDbName) ? appState.activeDbName : null) ||
+                localStorage.getItem(ACTIVE_DB_KEY) ||
+                appState.databases[0].name;
+
+            const resolvedTarget = appState.databases.some(d => d.name === targetName)
+                ? targetName
+                : appState.databases[0].name;
+
+            appState.databases.forEach(db => {
+                const card = document.createElement('div');
+                card.className = 'dataset-card' + (db.name === resolvedTarget ? ' active' : '');
+
+                const top = document.createElement('div');
+                top.className = 'dataset-card-top';
+
+                const title = document.createElement('span');
+                title.className = 'dataset-name';
+                title.textContent = db.name;
+                title.title = db.name;
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'btn btn-danger';
+                delBtn.textContent = 'Delete';
+                delBtn.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    await deleteDataset(db.name);
                 });
-                
-                tbody.appendChild(tr);
+
+                top.appendChild(title);
+                top.appendChild(delBtn);
+
+                const meta = document.createElement('div');
+                meta.className = 'dataset-meta';
+                meta.innerHTML = `<span>${db.recordCount.toLocaleString()} rows &middot; ${db.headers.length} cols</span><span>${new Date(db.createdAt).toLocaleDateString()}</span>`;
+
+                card.appendChild(top);
+                card.appendChild(meta);
+
+                card.addEventListener('click', () => activateDataset(db.name));
+                listEl.appendChild(card);
             });
-            
-            table.appendChild(tbody);
-            
-            // Add record count
-            const countInfo = document.createElement('p');
-            countInfo.style.marginTop = '10px';
-            countInfo.textContent = `Showing ${Math.min(data.length, 100)} of ${data.length} records`;
-            
-            elements.tableContainer.innerHTML = '';
-            elements.tableContainer.appendChild(table);
-            elements.tableContainer.appendChild(countInfo);
+
+            topSelect.value = resolvedTarget;
+            await activateDataset(resolvedTarget);
         }
-        
-        // Render statistics
-        function renderStatistics() {
-            if (!state.currentData.length) {
-                elements.statsContainer.innerHTML = '<p>No data available</p>';
+
+        function clearWorkspace() {
+            appState.activeDbName = '';
+            appState.headers = [];
+            appState.records = [];
+            appState.filteredRecords = [];
+            document.getElementById('kpiDatasetName').textContent = '—';
+            document.getElementById('kpiCreatedAt').textContent = 'Select or ingest a CSV';
+            document.getElementById('kpiRowCount').textContent = '0';
+            document.getElementById('kpiFilteredCount').textContent = '0 visible after filters';
+            document.getElementById('kpiColCount').textContent = '0';
+            document.getElementById('kpiNumericCount').textContent = '0 numeric · 0 categorical';
+            document.getElementById('kpiCompleteness').textContent = '0%';
+            document.getElementById('kpiMissingCount').textContent = '0 missing cells';
+            document.getElementById('statsBadge').textContent = 'Awaiting dataset';
+            document.getElementById('statsContainer').innerHTML = '<div class="empty-state">Ingest or select a dataset to compute descriptive statistics.</div>';
+            document.getElementById('varXSelect').innerHTML = '';
+            document.getElementById('varYSelect').innerHTML = '';
+            document.getElementById('corrSummary').innerHTML = '<span>Select two numeric columns to compute correlation.</span>';
+            document.getElementById('scatterContainer').innerHTML = '<div class="empty-state" style="padding-top:95px;">Scatter plot will render here</div>';
+            document.getElementById('columnFiltersContainer').innerHTML = '';
+            document.getElementById('tableCountBadge').textContent = '0 rows';
+            document.getElementById('tableContainer').innerHTML = '<div class="empty-state">No records loaded. Upload a CSV or click "Sample" in the ingestion panel.</div>';
+            populateRegressionSuiteSelectors();
+        }
+
+        async function activateDataset(dbName) {
+            const meta = appState.databases.find(d => d.name === dbName);
+            if (!meta) return;
+
+            appState.activeDbName = dbName;
+            localStorage.setItem(ACTIVE_DB_KEY, dbName);
+            document.getElementById('activeDatasetSelect').value = dbName;
+
+            document.querySelectorAll('.dataset-card').forEach(el => {
+                const nameEl = el.querySelector('.dataset-name');
+                el.classList.toggle('active', nameEl && nameEl.textContent === dbName);
+            });
+
+            const rows = await readDatasetRecords(dbName);
+            appState.headers = meta.headers;
+            appState.records = rows;
+            appState.filteredRecords = rows;
+
+            document.getElementById('globalSearchInput').value = '';
+            renderKPIs(meta);
+            renderColumnProfiler();
+            populateCorrelationSelectors();
+            populateRegressionSuiteSelectors();
+            renderColumnFilters();
+            renderDataTable();
+        }
+
+        function renderKPIs(meta) {
+            const totalRows = appState.records.length;
+            const totalCols = appState.headers.length;
+            let numericCols = 0;
+            appState.headers.forEach(h => {
+                if (analyzeColumnProfile(h).isNumeric) numericCols++;
+            });
+
+            let totalCells = totalRows * totalCols;
+            let missingCells = 0;
+            for (const row of appState.records) {
+                for (const h of appState.headers) {
+                    const v = row[h];
+                    if (v === '' || v === null || v === undefined || String(v).toLowerCase() === 'na' || String(v).toLowerCase() === 'null') {
+                        missingCells++;
+                    }
+                }
+            }
+            const completeness = totalCells > 0 ? (((totalCells - missingCells) / totalCells) * 100).toFixed(1) : '0.0';
+
+            document.getElementById('kpiDatasetName').textContent = meta.name;
+            document.getElementById('kpiCreatedAt').textContent = `Ingested ${new Date(meta.createdAt).toLocaleString()}`;
+            document.getElementById('kpiRowCount').textContent = totalRows.toLocaleString();
+            document.getElementById('kpiFilteredCount').textContent = `${appState.filteredRecords.length.toLocaleString()} visible after filters`;
+            document.getElementById('kpiColCount').textContent = String(totalCols);
+            document.getElementById('kpiNumericCount').textContent = `${numericCols} numeric · ${totalCols - numericCols} categorical`;
+            document.getElementById('kpiCompleteness').textContent = `${completeness}%`;
+            document.getElementById('kpiMissingCount').textContent = `${missingCells.toLocaleString()} empty/null cells`;
+        }
+
+        function renderColumnProfiler() {
+            const container = document.getElementById('statsContainer');
+            document.getElementById('statsBadge').textContent = `${appState.headers.length} variables profiled`;
+
+            if (appState.records.length === 0) {
+                container.innerHTML = '<div class="empty-state">Dataset contains zero rows.</div>';
                 return;
             }
-            
-            let html = '<div class="stat-grid">';
-            
-            // Record count
-            html += `
-                <div class="stat-card">
-                    <div class="stat-label">Total Records</div>
-                    <div class="stat-value">${state.currentData.length}</div>
-                </div>
-            `;
-            
-            // Column stats
-            state.headers.forEach(header => {
-                const values = state.currentData.map(row => {
-                    const val = row[header];
-                    return isNaN(val) ? val : parseFloat(val);
-                });
-                
-                // Numeric stats
-                if (values.every(v => typeof v === 'number')) {
-                    const min = Math.min(...values);
-                    const max = Math.max(...values);
-                    const sum = values.reduce((a, b) => a + b, 0);
-                    const mean = sum / values.length;
-                    
-                    // Variance calculation
-                    const variance = values.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / values.length;
+
+            const cardsHtml = appState.headers.map(header => {
+                const profile = analyzeColumnProfile(header);
+                if (profile.isNumeric) {
+                    const nums = appState.records
+                        .map(r => Number(r[header]))
+                        .filter(v => Number.isFinite(v))
+                        .sort((a, b) => a - b);
+
+                    if (nums.length === 0) {
+                        return `<div class="col-stat-box"><div class="col-stat-title"><span>${escapeHtml(header)}</span><span class="col-type-tag">NUM</span></div><div class="stat-row"><span>No valid values</span></div></div>`;
+                    }
+
+                    const min = nums[0];
+                    const max = nums[nums.length - 1];
+                    const mean = nums.reduce((acc, v) => acc + v, 0) / nums.length;
+                    const mid = Math.floor(nums.length / 2);
+                    const median = nums.length % 2 === 0 ? (nums[mid - 1] + nums[mid]) / 2 : nums[mid];
+                    const variance = nums.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0) / nums.length;
                     const stdDev = Math.sqrt(variance);
-                    
-                    html += `
-                        <div class="stat-card">
-                            <div class="stat-label">${header}</div>
-                            <div>Min: ${min.toFixed(2)}</div>
-                            <div>Max: ${max.toFixed(2)}</div>
-                            <div>Mean: ${mean.toFixed(2)}</div>
-                            <div>Std Dev: ${stdDev.toFixed(2)}</div>
+                    const tagLabel = profile.isBinary ? 'BINARY NUM' : profile.isContinuous ? 'CONT NUM' : 'DISCRETE NUM';
+
+                    return `
+                        <div class="col-stat-box">
+                            <div class="col-stat-title">
+                                <span title="${escapeHtml(header)}">${escapeHtml(header)}</span>
+                                <span class="col-type-tag">${tagLabel}</span>
+                            </div>
+                            <div class="stat-row"><span>Mean / Median:</span><strong>${mean.toFixed(2)} / ${median.toFixed(2)}</strong></div>
+                            <div class="stat-row"><span>Min / Max:</span><strong>${min.toLocaleString()} / ${max.toLocaleString()}</strong></div>
+                            <div class="stat-row"><span>Std Dev (&sigma;):</span><strong>${stdDev.toFixed(2)}</strong></div>
+                            <div class="stat-row"><span>Unique / N:</span><strong>${profile.distinctCount.toLocaleString()} / ${nums.length.toLocaleString()}</strong></div>
                         </div>
                     `;
                 } else {
-                    // Categorical stats
-                    const valueCounts = {};
-                    values.forEach(val => {
-                        valueCounts[val] = (valueCounts[val] || 0) + 1;
-                    });
-                    
-                    const uniqueValues = Object.keys(valueCounts).length;
-                    
-                    html += `
-                        <div class="stat-card">
-                            <div class="stat-label">${header}</div>
-                            <div>Unique Values: ${uniqueValues}</div>
-                            <div>Most Common: ${getMostCommonValue(valueCounts)}</div>
-                        </div>
-                    `;
-                }
-            });
-            
-            html += '</div>';
-            elements.statsContainer.innerHTML = html;
-        }
-        
-        // Helper to find most common value
-        function getMostCommonValue(valueCounts) {
-            let maxCount = 0;
-            let mostCommon = '';
-            
-            for (const [value, count] of Object.entries(valueCounts)) {
-                if (count > maxCount) {
-                    maxCount = count;
-                    mostCommon = value;
-                }
-            }
-            
-            return `${mostCommon} (${maxCount})`;
-        }
-        
-        // Render variable selects for correlation
-        function renderVariableSelects() {
-            elements.var1Select.innerHTML = '';
-            elements.var2Select.innerHTML = '';
-            
-            // Add numeric headers only
-            const numericHeaders = state.headers.filter(header => {
-                const sampleValue = state.currentData[0][header];
-                return !isNaN(parseFloat(sampleValue));
-            });
-            
-            numericHeaders.forEach(header => {
-                const option1 = document.createElement('option');
-                option1.value = header;
-                option1.textContent = header;
-                
-                const option2 = document.createElement('option');
-                option2.value = header;
-                option2.textContent = header;
-                
-                elements.var1Select.appendChild(option1);
-                elements.var2Select.appendChild(option2);
-            });
-        }
-        
-        // Calculate correlation
-        function calculateCorrelation() {
-            const var1 = elements.var1Select.value;
-            const var2 = elements.var2Select.value;
-            
-            if (!var1 || !var2) {
-                showNotification('Please select both variables', 'error');
-                return;
-            }
-            
-            // Show spinner
-            elements.correlationSpinner.style.display = 'block';
-            elements.correlationResult.innerHTML = '';
-            
-            // Use setTimeout to allow UI to update before heavy computation
-            setTimeout(() => {
-                try {
-                    const values1 = state.currentData.map(row => parseFloat(row[var1]));
-                    const values2 = state.currentData.map(row => parseFloat(row[var2]));
-                    
-                    // Calculate means
-                    const mean1 = values1.reduce((a, b) => a + b, 0) / values1.length;
-                    const mean2 = values2.reduce((a, b) => a + b, 0) / values2.length;
-                    
-                    // Calculate covariance and standard deviations
-                    let covariance = 0;
-                    let stdDev1 = 0;
-                    let stdDev2 = 0;
-                    
-                    for (let i = 0; i < values1.length; i++) {
-                        covariance += (values1[i] - mean1) * (values2[i] - mean2);
-                        stdDev1 += Math.pow(values1[i] - mean1, 2);
-                        stdDev2 += Math.pow(values2[i] - mean2, 2);
+                    const freq = new Map();
+                    let valid = 0;
+                    for (const r of appState.records) {
+                        const val = String(r[header] ?? '').trim();
+                        if (!val) continue;
+                        valid++;
+                        freq.set(val, (freq.get(val) || 0) + 1);
                     }
-                    
-                    covariance /= values1.length;
-                    stdDev1 = Math.sqrt(stdDev1 / values1.length);
-                    stdDev2 = Math.sqrt(stdDev2 / values2.length);
-                    
-                    // Calculate correlation coefficient
-                    const correlation = covariance / (stdDev1 * stdDev2);
-                    
-                    // Interpretation
-                    let interpretation = '';
-                    if (correlation > 0.7) interpretation = 'Strong positive correlation';
-                    else if (correlation > 0.3) interpretation = 'Moderate positive correlation';
-                    else if (correlation > -0.3) interpretation = 'Weak or no correlation';
-                    else if (correlation > -0.7) interpretation = 'Moderate negative correlation';
-                    else interpretation = 'Strong negative correlation';
-                    
-                    // Render result
-                    elements.correlationResult.innerHTML = `
-                        <div class="correlation-result">
-                            <h3>Correlation Result</h3>
-                            <p><strong>Correlation Coefficient (r):</strong> ${correlation.toFixed(4)}</p>
-                            <p><strong>Interpretation:</strong> ${interpretation}</p>
-                            <div class="chart-container">
-                                <canvas id="correlationChart"></canvas>
+                    let topVal = '—';
+                    let topCount = 0;
+                    for (const [k, c] of freq.entries()) {
+                        if (c > topCount) {
+                            topCount = c;
+                            topVal = k;
+                        }
+                    }
+
+                    return `
+                        <div class="col-stat-box">
+                            <div class="col-stat-title">
+                                <span title="${escapeHtml(header)}">${escapeHtml(header)}</span>
+                                <span class="col-type-tag">LABEL / CAT</span>
                             </div>
+                            <div class="stat-row"><span>Unique Labels:</span><strong>${freq.size.toLocaleString()}</strong></div>
+                            <div class="stat-row"><span>Top Label:</span><strong title="${escapeHtml(topVal)}">${escapeHtml(topVal.slice(0, 16))} (${topCount})</strong></div>
+                            <div class="stat-row"><span>Non-Empty N:</span><strong>${valid.toLocaleString()}</strong></div>
                         </div>
                     `;
-                    
-                    // Draw scatter plot
-                    drawScatterPlot(values1, values2, var1, var2);
-                    
-                } catch (error) {
-                    elements.correlationResult.innerHTML = `<p class="error">Error calculating correlation: ${error.message}</p>`;
-                } finally {
-                    elements.correlationSpinner.style.display = 'none';
-                }
-            }, 100);
-        }
-        
-        // Draw scatter plot
-        function drawScatterPlot(dataX, dataY, labelX, labelY) {
-            const ctx = document.getElementById('correlationChart').getContext('2d');
-            
-            // Combine data for chart
-            const scatterData = dataX.map((x, i) => ({ x, y: dataY[i] }));
-            
-            new Chart(ctx, {
-                type: 'scatter',
-                data: {
-                    datasets: [{
-                        label: `${labelX} vs ${labelY}`,
-                        data: scatterData,
-                        backgroundColor: 'rgba(52, 152, 219, 0.7)',
-                        pointRadius: 5,
-                        pointHoverRadius: 7
-                    }]
-                },
-                options: {
-                    scales: {
-                        x: {
-                            title: {
-                                display: true,
-                                text: labelX
-                            }
-                        },
-                        y: {
-                            title: {
-                                display: true,
-                                text: labelY
-                            }
-                        }
-                    },
-                    plugins: {
-                        tooltip: {
-                            callbacks: {
-                                label: function(context) {
-                                    return `${labelX}: ${context.parsed.x}, ${labelY}: ${context.parsed.y}`;
-                                }
-                            }
-                        }
-                    }
                 }
             });
+
+            container.innerHTML = cardsHtml.join('');
         }
-        
-        // Render admin charts
-        function renderAdminCharts() {
-            if (!state.databases.length) {
-                elements.adminCharts.innerHTML = '<p>No databases available</p>';
+
+        /* ==========================================================================
+           6. VARIABLE TRANSFORMATION (WITH LOADER) & MULTIVARIATE REGRESSION SUITE
+           ========================================================================== */
+        function populateRegressionSuiteSelectors() {
+            const srcSel = document.getElementById('transformSourceCol');
+            const yMultiContainer = document.getElementById('regYMultiContainer');
+            srcSel.innerHTML = '';
+            yMultiContainer.innerHTML = '';
+
+            if (appState.headers.length === 0) {
+                document.getElementById('transformMappingBody').innerHTML =
+                    '<tr><td colspan="3" style="text-align:center; color:var(--text-muted);">No active dataset loaded.</td></tr>';
+                document.getElementById('regXSelect').innerHTML = '';
+                yMultiContainer.innerHTML = '<span style="font-size:0.78rem; color:var(--text-muted);">No numerical Y columns loaded.</span>';
                 return;
             }
-            
-            // Database sizes chart
-            const dbNames = state.databases.map(db => db.name);
-            const recordCounts = state.databases.map(db => db.recordCount);
-            
-            let html = `
-                <div class="card">
-                    <h3 class="card-title">Database Sizes</h3>
-                    <div class="chart-container">
-                        <canvas id="sizeChart"></canvas>
-                    </div>
-                </div>
-                
-                <div class="card">
-                    <h3 class="card-title">Field Distribution</h3>
-                    <div class="chart-container">
-                        <canvas id="fieldChart"></canvas>
-                    </div>
-                </div>
-            `;
-            
-            elements.adminCharts.innerHTML = html;
-            
-            // Draw database size chart
-            const sizeCtx = document.getElementById('sizeChart').getContext('2d');
-            new Chart(sizeCtx, {
-                type: 'bar',
-                data: {
-                    labels: dbNames,
-                    datasets: [{
-                        label: 'Record Count',
-                        data: recordCounts,
-                        backgroundColor: 'rgba(52, 152, 219, 0.7)'
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    plugins: {
-                        legend: {
-                            display: false
-                        }
-                    },
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            title: {
-                                display: true,
-                                text: 'Number of Records'
-                            }
-                        }
-                    }
-                }
+
+            appState.headers.forEach(h => {
+                const opt = document.createElement('option');
+                opt.value = h;
+                opt.textContent = h;
+                srcSel.appendChild(opt);
             });
-            
-            // Draw field distribution chart
-            const fieldCounts = {};
-            state.databases.forEach(db => {
-                db.headers.forEach(header => {
-                    fieldCounts[header] = (fieldCounts[header] || 0) + 1;
+
+            const numericProfiles = appState.headers.map(analyzeColumnProfile).filter(p => p.isNumeric);
+            if (numericProfiles.length === 0) {
+                yMultiContainer.innerHTML = '<span style="font-size:0.78rem; color:var(--text-muted);">No numerical Y columns available.</span>';
+            } else {
+                numericProfiles.forEach((p, idx) => {
+                    const color = SERIES_COLORS[idx % SERIES_COLORS.length];
+                    const labelEl = document.createElement('label');
+                    labelEl.className = 'y-pill-label';
+
+                    const cb = document.createElement('input');
+                    cb.type = 'checkbox';
+                    cb.className = 'reg-y-checkbox';
+                    cb.value = p.header;
+                    cb.dataset.color = color;
+                    if (idx >= Math.max(0, numericProfiles.length - 2)) {
+                        cb.checked = true;
+                    }
+
+                    const dot = document.createElement('span');
+                    dot.className = 'y-color-dot';
+                    dot.style.backgroundColor = color;
+
+                    const text = document.createElement('span');
+                    text.textContent = `${p.header} (${p.distinctCount})`;
+
+                    labelEl.appendChild(cb);
+                    labelEl.appendChild(dot);
+                    labelEl.appendChild(text);
+                    yMultiContainer.appendChild(labelEl);
                 });
-            });
-            
-            const fieldCtx = document.getElementById('fieldChart').getContext('2d');
-            new Chart(fieldCtx, {
-                type: 'pie',
-                data: {
-                    labels: Object.keys(fieldCounts),
-                    datasets: [{
-                        label: 'Field Occurrence',
-                        data: Object.values(fieldCounts),
-                        backgroundColor: [
-                            'rgba(52, 152, 219, 0.7)',
-                            'rgba(46, 204, 113, 0.7)',
-                            'rgba(155, 89, 182, 0.7)',
-                            'rgba(241, 196, 15, 0.7)',
-                            'rgba(230, 126, 34, 0.7)',
-                            'rgba(231, 76, 60, 0.7)'
-                        ]
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    plugins: {
-                        legend: {
-                            position: 'right'
-                        }
-                    }
+            }
+
+            renderTransformLabelTable();
+            updateRegressionPredictorOptions();
+        }
+
+        function renderTransformLabelTable() {
+            const col = document.getElementById('transformSourceCol').value;
+            const tbody = document.getElementById('transformMappingBody');
+            const targetInput = document.getElementById('transformTargetCol');
+
+            if (!col || appState.records.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:var(--text-muted);">Select a column above.</td></tr>';
+                return;
+            }
+
+            targetInput.value = `${col}_num`;
+
+            const counts = new Map();
+            for (const row of appState.records) {
+                const label = String(row[col] ?? '').trim();
+                counts.set(label, (counts.get(label) || 0) + 1);
+            }
+
+            const entries = Array.from(counts.entries());
+            document.getElementById('transformDistinctBadge').textContent = `${entries.length} distinct labels`;
+
+            const smartCode = (label, idx) => {
+                const lower = label.toLowerCase();
+                if (lower === 'agree' || lower === 'strongly agree' || lower === 'yes' || lower === 'true' || lower === 'positive') return 1;
+                if (lower === 'neutral' || lower === 'undecided' || lower === 'none') return 0;
+                if (lower === 'disagree' || lower === 'strongly disagree' || lower === 'no' || lower === 'false' || lower === 'negative') return -1;
+                const parsed = Number(label);
+                return Number.isFinite(parsed) && label !== '' ? parsed : idx + 1;
+            };
+
+            tbody.innerHTML = entries.map(([label, count], idx) => {
+                const displayLabel = label === '' ? '(Empty / Blank)' : escapeHtml(label);
+                const defaultNum = smartCode(label, idx);
+                return `
+                    <tr>
+                        <td><strong>${displayLabel}</strong></td>
+                        <td>${count.toLocaleString()}</td>
+                        <td>
+                            <input type="number" step="any" class="label-code-input" data-raw-label="${escapeHtml(label)}" value="${defaultNum}">
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function applyMappingPreset(mode) {
+            const inputs = Array.from(document.querySelectorAll('.label-code-input'));
+            if (inputs.length === 0) return;
+
+            inputs.forEach((inp, idx) => {
+                const raw = (inp.dataset.rawLabel || '').toLowerCase();
+                if (mode === 'bipolar') {
+                    if (raw.includes('agree') && !raw.includes('dis')) inp.value = 1;
+                    else if (raw.includes('neutral')) inp.value = 0;
+                    else if (raw.includes('disagree')) inp.value = -1;
+                    else if (inputs.length === 3) inp.value = [1, 0, -1][idx];
+                    else inp.value = idx === 0 ? 1 : idx === inputs.length - 1 ? -1 : 0;
+                } else if (mode === 'ordinal') {
+                    inp.value = idx + 1;
+                } else if (mode === 'binary') {
+                    inp.value = idx === 0 ? 1 : 0;
                 }
             });
         }
-        
-        // Delete selected database
-        function deleteDatabase() {
-            const dbName = elements.adminDbSelect.value;
-            
-            if (!dbName) {
-                showNotification('Please select a database', 'error');
+
+        async function executeVariableTransformation() {
+            if (appState.isTransforming) return;
+            if (!appState.activeDbName || appState.records.length === 0) {
+                showToast('Load an active dataset before transforming variables.', true);
                 return;
             }
-            
-            if (!confirm(`Are you sure you want to delete "${dbName}"? This action cannot be undone.`)) {
+
+            const srcCol = document.getElementById('transformSourceCol').value;
+            const targetCol = document.getElementById('transformTargetCol').value.trim();
+
+            if (!srcCol || !targetCol) {
+                showToast('Provide a valid target column name.', true);
                 return;
             }
-            
-            const request = indexedDB.deleteDatabase(dbName);
-            
-            request.onsuccess = function() {
-                // Remove from metadata
-                const metaDbRequest = indexedDB.open('CSVExplorerMeta', 1);
-                
-                metaDbRequest.onsuccess = function(e) {
-                    const db = e.target.result;
-                    const transaction = db.transaction('databases', 'readwrite');
-                    const store = transaction.objectStore('databases');
-                    store.delete(dbName);
-                    
-                    transaction.oncomplete = function() {
-                        showNotification(`Database "${dbName}" deleted successfully`, 'success');
-                        loadDatabases();
-                    };
-                };
-            };
-            
-            request.onerror = function() {
-                showNotification(`Error deleting database "${dbName}"`, 'error');
+
+            const mapping = new Map();
+            let invalidCode = false;
+            document.querySelectorAll('.label-code-input').forEach(inp => {
+                const numVal = Number(inp.value);
+                if (!Number.isFinite(numVal) || inp.value.trim() === '') {
+                    invalidCode = true;
+                }
+                mapping.set(inp.dataset.rawLabel, numVal);
+            });
+
+            if (invalidCode) {
+                showToast('Every label must be mapped to a valid numeric value.', true);
+                return;
+            }
+
+            const applyBtn = document.getElementById('applyTransformBtn');
+            appState.isTransforming = true;
+            applyBtn.disabled = true;
+            applyBtn.textContent = 'Transforming Variable...';
+
+            const totalRows = appState.records.length;
+            updateProgressTelemetry('transform', {
+                visible: true,
+                phase: `1/2 Encoding "${srcCol}" → "${targetCol}"...`,
+                percent: 5,
+                batchText: 'Mapping rows',
+                rowsText: `0 / ${totalRows.toLocaleString()} rows`
+            });
+
+            try {
+                const mapChunkSize = 5000;
+                for (let i = 0; i < totalRows; i++) {
+                    const row = appState.records[i];
+                    const rawKey = String(row[srcCol] ?? '').trim();
+                    row[targetCol] = mapping.has(rawKey) ? mapping.get(rawKey) : '';
+
+                    if ((i + 1) % mapChunkSize === 0 || i === totalRows - 1) {
+                        const pct = 5 + ((i + 1) / totalRows) * 40;
+                        updateProgressTelemetry('transform', {
+                            visible: true,
+                            phase: `1/2 Encoding "${srcCol}" → "${targetCol}"...`,
+                            percent: pct,
+                            batchText: 'Mapping labels',
+                            rowsText: `${(i + 1).toLocaleString()} / ${totalRows.toLocaleString()} rows`
+                        });
+                        await new Promise(r => setTimeout(r, 0));
+                    }
+                }
+
+                const updatedHeaders = appState.headers.includes(targetCol)
+                    ? [...appState.headers]
+                    : [...appState.headers, targetCol];
+
+                const meta = appState.databases.find(d => d.name === appState.activeDbName);
+                await storeDatasetRecordsBatched(appState.activeDbName, updatedHeaders, appState.records, ({ batchIndex, totalBatches, writtenRows, totalRows: tot }) => {
+                    const writePct = 45 + (writtenRows / tot) * 55;
+                    updateProgressTelemetry('transform', {
+                        visible: true,
+                        phase: '2/2 Committing column to IndexedDB...',
+                        percent: writePct,
+                        batchText: `Batch ${batchIndex}/${totalBatches}`,
+                        rowsText: `${writtenRows.toLocaleString()} / ${tot.toLocaleString()} rows`
+                    });
+                });
+
+                await saveDatasetMeta({
+                    name: appState.activeDbName,
+                    headers: updatedHeaders,
+                    recordCount: appState.records.length,
+                    createdAt: meta ? meta.createdAt : new Date().toISOString()
+                });
+
+                updateProgressTelemetry('transform', {
+                    visible: true,
+                    phase: `Column "${targetCol}" Saved`,
+                    percent: 100,
+                    batchText: 'Complete',
+                    rowsText: `${totalRows.toLocaleString()} rows updated`
+                });
+
+                showToast(`Transformed "${srcCol}" into numerical column "${targetCol}" and saved to IndexedDB.`);
+                await refreshDatasetRegistry(appState.activeDbName);
+                setTimeout(() => updateProgressTelemetry('transform', { visible: false }), 2000);
+            } catch (err) {
+                updateProgressTelemetry('transform', { visible: false });
+                showToast(`Transformation error: ${err.message}`, true);
+            } finally {
+                appState.isTransforming = false;
+                applyBtn.disabled = false;
+                applyBtn.textContent = 'Create Transformed Column in IndexedDB';
+            }
+        }
+
+        function updateRegressionPredictorOptions() {
+            const modelType = document.getElementById('regModelType').value;
+            const xSel = document.getElementById('regXSelect');
+            const banner = document.getElementById('regRuleBanner');
+            xSel.innerHTML = '';
+
+            const profiles = appState.headers.map(analyzeColumnProfile);
+
+            if (modelType === 'linear') {
+                const eligibleX = profiles.filter(p => p.isContinuous);
+                banner.className = 'validation-banner';
+                banner.innerHTML = `<strong>Linear Regression Constraint:</strong> Predictor <strong>X</strong> must be numerical and continuous (&ge; 10 distinct values, e.g., 1–100 scale or population up to 2 trillion). Select 1 or more numerical <strong>Y</strong> outcomes.`;
+
+                if (eligibleX.length === 0) {
+                    const opt = document.createElement('option');
+                    opt.value = '';
+                    opt.textContent = 'No continuous numeric X (>= 10 values)';
+                    xSel.appendChild(opt);
+                } else {
+                    eligibleX.forEach(p => {
+                        const opt = document.createElement('option');
+                        opt.value = p.header;
+                        opt.textContent = `${p.header} (${p.distinctCount.toLocaleString()} distinct values)`;
+                        xSel.appendChild(opt);
+                    });
+                }
+            } else {
+                const eligibleX = profiles.filter(p => p.isBinary);
+                banner.className = 'validation-banner';
+                banner.innerHTML = `<strong>Logistic Regression Constraint:</strong> Predictor <strong>X</strong> must be numerical and strictly binary (exactly 2 distinct numeric values, e.g., 0/1 or -1/1). Select 1 or more numerical <strong>Y</strong> outcomes.`;
+
+                if (eligibleX.length === 0) {
+                    const opt = document.createElement('option');
+                    opt.value = '';
+                    opt.textContent = 'No binary numeric X (2 values) found — transform a column first';
+                    xSel.appendChild(opt);
+                } else {
+                    eligibleX.forEach(p => {
+                        const opt = document.createElement('option');
+                        opt.value = p.header;
+                        opt.textContent = `${p.header} (Binary numeric)`;
+                        xSel.appendChild(opt);
+                    });
+                }
+            }
+        }
+
+        function getSelectedMultivariateY() {
+            return Array.from(document.querySelectorAll('.reg-y-checkbox:checked')).map(cb => ({
+                header: cb.value,
+                color: cb.dataset.color || '#2b8cee'
+            }));
+        }
+
+        function getValidatedConfidenceLevel() {
+            const raw = Number(document.getElementById('regConfidenceInput').value);
+            if (!Number.isFinite(raw) || raw < 50 || raw >= 100) {
+                return null;
+            }
+            return {
+                percent: raw,
+                level: raw / 100,
+                alpha: 1 - raw / 100
             };
         }
-        
-        // Show notification
-        function showNotification(message, type) {
-            const notif = document.createElement('div');
-            notif.className = `notification ${type}-notif`;
-            notif.textContent = message;
-            document.body.appendChild(notif);
-            
-            // Auto remove after animation
-            setTimeout(() => {
-                notif.remove();
-            }, 3000);
+
+        function fitRegressionModel() {
+            const modelType = document.getElementById('regModelType').value;
+            const xCol = document.getElementById('regXSelect').value;
+            const selectedYs = getSelectedMultivariateY();
+            const conf = getValidatedConfidenceLevel();
+            const banner = document.getElementById('regRuleBanner');
+
+            if (!conf) {
+                banner.className = 'validation-banner error';
+                banner.textContent = 'Invalid Confidence Level: enter a percentage between 50% and 99.99% (default: 95%).';
+                return;
+            }
+
+            if (!xCol) {
+                banner.className = 'validation-banner error';
+                banner.textContent = modelType === 'linear'
+                    ? 'Cannot run Linear Regression: requires a numerical continuous X (>= 10 distinct values).'
+                    : 'Cannot run Logistic Regression: requires a numerical binary X (exactly 2 distinct values). Use the Variable Transformer on the left to encode a binary column.';
+                return;
+            }
+
+            if (selectedYs.length === 0) {
+                banner.className = 'validation-banner error';
+                banner.textContent = 'Select at least one numerical outcome variable Y.';
+                return;
+            }
+
+            const profX = analyzeColumnProfile(xCol);
+
+            if (modelType === 'linear' && !profX.isContinuous) {
+                banner.className = 'validation-banner error';
+                banner.textContent = `Predictor X ("${xCol}") has only ${profX.distinctCount} distinct numeric values. Linear regression requires a continuous numeric X with at least 10 distinct values.`;
+                return;
+            }
+
+            if (modelType === 'logistic' && !profX.isBinary) {
+                banner.className = 'validation-banner error';
+                banner.textContent = `Predictor X ("${xCol}") has ${profX.distinctCount} distinct values. Logistic regression requires a strictly binary numeric X (2 values).`;
+                return;
+            }
+
+            for (const yItem of selectedYs) {
+                if (!analyzeColumnProfile(yItem.header).isNumeric) {
+                    banner.className = 'validation-banner error';
+                    banner.textContent = `Outcome Y ("${yItem.header}") must be numerical.`;
+                    return;
+                }
+            }
+
+            banner.className = 'validation-banner';
+
+            if (modelType === 'linear') {
+                runMultivariateLinearOLS(xCol, selectedYs, conf);
+            } else {
+                runMultivariateLogisticMLE(xCol, selectedYs, conf);
+            }
         }
+
+        function runMultivariateLinearOLS(xCol, selectedYs, conf) {
+            const seriesModels = [];
+
+            for (const yItem of selectedYs) {
+                const pairs = [];
+                for (const row of appState.records) {
+                    const x = Number(row[xCol]);
+                    const y = Number(row[yItem.header]);
+                    if (Number.isFinite(x) && Number.isFinite(y)) {
+                        pairs.push({ x, y });
+                    }
+                }
+                if (pairs.length < 3) continue;
+
+                const n = pairs.length;
+                const df = n - 2;
+                const meanX = pairs.reduce((s, p) => s + p.x, 0) / n;
+                const meanY = pairs.reduce((s, p) => s + p.y, 0) / n;
+
+                let ssXY = 0;
+                let ssXX = 0;
+                let ssYY = 0;
+
+                for (const p of pairs) {
+                    const dx = p.x - meanX;
+                    const dy = p.y - meanY;
+                    ssXY += dx * dy;
+                    ssXX += dx * dx;
+                    ssYY += dy * dy;
+                }
+
+                const slope = ssXX === 0 ? 0 : ssXY / ssXX;
+                const intercept = meanY - slope * meanX;
+                const r = (ssXX === 0 || ssYY === 0) ? 0 : ssXY / Math.sqrt(ssXX * ssYY);
+                const r2 = r * r;
+
+                let sse = 0;
+                for (const p of pairs) {
+                    const pred = intercept + slope * p.x;
+                    sse += Math.pow(p.y - pred, 2);
+                }
+
+                const rmse = Math.sqrt(sse / n);
+                const sResid = Math.sqrt(sse / df);
+                const seSlope = ssXX === 0 ? 0 : sResid / Math.sqrt(ssXX);
+                const tStat = seSlope === 0 ? 0 : slope / seSlope;
+                const pValue = studentTTwoTailedP(Math.abs(tStat), df);
+                const tCrit = studentTCritical(conf.level, df);
+                const ciLow = slope - tCrit * seSlope;
+                const ciHigh = slope + tCrit * seSlope;
+
+                seriesModels.push({
+                    yCol: yItem.header,
+                    color: yItem.color,
+                    n,
+                    meanX,
+                    ssXX,
+                    sResid,
+                    tCrit,
+                    slope,
+                    seSlope,
+                    tStat,
+                    pValue,
+                    ciLow,
+                    ciHigh,
+                    intercept,
+                    r,
+                    r2,
+                    rmse,
+                    pairs,
+                    predictFn: (x) => intercept + slope * x,
+                    bandHalfWidthFn: (x) => tCrit * sResid * Math.sqrt((1 / n) + (ssXX === 0 ? 0 : Math.pow(x - meanX, 2) / ssXX))
+                });
+            }
+
+            if (seriesModels.length === 0) {
+                showToast('Insufficient valid numeric pairs across selected Y columns.', true);
+                return;
+            }
+
+            document.getElementById('regModelBadge').textContent = `OLS (${seriesModels.length} Y · ${conf.percent}% CI)`;
+            const wrap = document.getElementById('regResultsWrap');
+            wrap.style.display = 'block';
+
+            document.getElementById('regResultsHead').innerHTML = `
+                <tr>
+                    <th>Outcome (Y)</th>
+                    <th>Slope (&beta;₁)</th>
+                    <th>SE(&beta;₁)</th>
+                    <th>${conf.percent}% CI (&beta;₁)</th>
+                    <th>t-Stat</th>
+                    <th>p-Value</th>
+                    <th>Intercept (&beta;₀)</th>
+                    <th>R&sup2;</th>
+                    <th>Pearson r</th>
+                    <th>RMSE</th>
+                    <th>N</th>
+                </tr>
+            `;
+
+            document.getElementById('regResultsBody').innerHTML = seriesModels.map(m => {
+                const isSig = m.pValue < conf.alpha;
+                return `
+                    <tr>
+                        <td><span class="y-color-dot" style="background:${m.color}; margin-right:6px;"></span><strong>${escapeHtml(m.yCol)}</strong></td>
+                        <td><strong>${m.slope.toPrecision(5)}</strong></td>
+                        <td>${m.seSlope.toPrecision(4)}</td>
+                        <td>[${m.ciLow.toPrecision(4)}, ${m.ciHigh.toPrecision(4)}]</td>
+                        <td>${m.tStat.toFixed(3)}</td>
+                        <td><strong>${formatPValue(m.pValue)}</strong><span class="sig-badge ${isSig ? 'sig' : 'ns'}">${isSig ? 'Sig' : 'NS'}</span></td>
+                        <td>${m.intercept.toPrecision(5)}</td>
+                        <td>${m.r2.toFixed(4)}</td>
+                        <td>${m.r.toFixed(4)}</td>
+                        <td>${m.rmse.toPrecision(4)}</td>
+                        <td>${m.n.toLocaleString()}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            renderMultivariateRegressionPlot(xCol, seriesModels, 'linear', conf.percent);
+        }
+
+        function runMultivariateLogisticMLE(xCol, selectedYs, conf) {
+            const seriesModels = [];
+            const sigmoid = (z) => 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, z))));
+            const zCrit = normalQuantile(0.5 + conf.level / 2);
+
+            for (const yItem of selectedYs) {
+                const rawPairs = [];
+                for (const row of appState.records) {
+                    const x = Number(row[xCol]);
+                    const y = Number(row[yItem.header]);
+                    if (Number.isFinite(x) && Number.isFinite(y)) {
+                        rawPairs.push({ x, y });
+                    }
+                }
+                if (rawPairs.length < 3) continue;
+
+                const yVals = rawPairs.map(p => p.y);
+                const yMin = Math.min(...yVals);
+                const yMax = Math.max(...yVals);
+                const isAlready01 = yVals.every(v => v === 0 || v === 1);
+                const span = yMax - yMin;
+
+                const normPairs = rawPairs.map(p => ({
+                    x: p.x,
+                    y: isAlready01 ? p.y : (span === 0 ? 0.5 : (p.y - yMin) / span)
+                }));
+
+                const n = normPairs.length;
+                const meanX = normPairs.reduce((s, p) => s + p.x, 0) / n;
+                const stdX = Math.sqrt(normPairs.reduce((s, p) => s + Math.pow(p.x - meanX, 2), 0) / n) || 1;
+
+                let b0 = 0;
+                let b1 = 0;
+                const lr = 0.25;
+
+                for (let iter = 0; iter < 900; iter++) {
+                    let g0 = 0;
+                    let g1 = 0;
+                    for (const p of normPairs) {
+                        const zx = (p.x - meanX) / stdX;
+                        const pred = sigmoid(b0 + b1 * zx);
+                        const err = pred - p.y;
+                        g0 += err;
+                        g1 += err * zx;
+                    }
+                    b0 -= (lr * g0) / n;
+                    b1 -= (lr * g1) / n;
+                }
+
+                const beta1 = b1 / stdX;
+                const beta0 = b0 - (b1 * meanX) / stdX;
+
+                // Fisher Information Matrix (2x2): I = X^T W X where W_i = p_i * (1 - p_i)
+                let i00 = 0;
+                let i01 = 0;
+                let i11 = 0;
+                let correct = 0;
+                let logLoss = 0;
+
+                for (const p of normPairs) {
+                    const prob = sigmoid(beta0 + beta1 * p.x);
+                    const w = Math.max(1e-9, prob * (1 - prob));
+                    i00 += w;
+                    i01 += w * p.x;
+                    i11 += w * p.x * p.x;
+
+                    const clipped = Math.max(1e-7, Math.min(1 - 1e-7, prob));
+                    logLoss += -(p.y * Math.log(clipped) + (1 - p.y) * Math.log(1 - clipped));
+                    const predClass = prob >= 0.5 ? 1 : 0;
+                    const actualClass = p.y >= 0.5 ? 1 : 0;
+                    if (predClass === actualClass) correct++;
+                }
+
+                const det = i00 * i11 - i01 * i01;
+                const varB0 = det > 1e-12 ? i11 / det : 0;
+                const covB01 = det > 1e-12 ? -i01 / det : 0;
+                const varB1 = det > 1e-12 ? i00 / det : 0;
+
+                const seBeta1 = Math.sqrt(Math.max(0, varB1));
+                const zStat = seBeta1 === 0 ? 0 : beta1 / seBeta1;
+                const pValue = 2 * (1 - normalCDF(Math.abs(zStat)));
+
+                const ciBetaLow = beta1 - zCrit * seBeta1;
+                const ciBetaHigh = beta1 + zCrit * seBeta1;
+
+                const oddsRatio = Math.exp(Math.max(-20, Math.min(20, beta1)));
+                const orCiLow = Math.exp(Math.max(-20, Math.min(20, ciBetaLow)));
+                const orCiHigh = Math.exp(Math.max(-20, Math.min(20, ciBetaHigh)));
+
+                seriesModels.push({
+                    yCol: yItem.header,
+                    color: yItem.color,
+                    n,
+                    beta1,
+                    seBeta1,
+                    zStat,
+                    pValue,
+                    ciBetaLow,
+                    ciBetaHigh,
+                    oddsRatio,
+                    orCiLow,
+                    orCiHigh,
+                    beta0,
+                    accuracy: ((correct / n) * 100).toFixed(1),
+                    logLoss: (logLoss / n).toFixed(4),
+                    pairs: normPairs,
+                    predictFn: (x) => sigmoid(beta0 + beta1 * x),
+                    ciCurveFn: (x) => {
+                        const eta = beta0 + beta1 * x;
+                        const seEta = Math.sqrt(Math.max(0, varB0 + 2 * x * covB01 + x * x * varB1));
+                        return {
+                            low: sigmoid(eta - zCrit * seEta),
+                            high: sigmoid(eta + zCrit * seEta)
+                        };
+                    }
+                });
+            }
+
+            if (seriesModels.length === 0) {
+                showToast('Insufficient valid numeric pairs across selected Y columns.', true);
+                return;
+            }
+
+            document.getElementById('regModelBadge').textContent = `Logistic (${seriesModels.length} Y · ${conf.percent}% CI)`;
+            const wrap = document.getElementById('regResultsWrap');
+            wrap.style.display = 'block';
+
+            document.getElementById('regResultsHead').innerHTML = `
+                <tr>
+                    <th>Outcome (Y)</th>
+                    <th>Log-Odds &beta;₁</th>
+                    <th>SE(&beta;₁)</th>
+                    <th>${conf.percent}% CI (&beta;₁)</th>
+                    <th>Odds Ratio e^&beta;₁</th>
+                    <th>${conf.percent}% CI (OR)</th>
+                    <th>Wald z</th>
+                    <th>p-Value</th>
+                    <th>Intercept &beta;₀</th>
+                    <th>Accuracy</th>
+                    <th>Log-Loss</th>
+                    <th>N</th>
+                </tr>
+            `;
+
+            document.getElementById('regResultsBody').innerHTML = seriesModels.map(m => {
+                const isSig = m.pValue < conf.alpha;
+                return `
+                    <tr>
+                        <td><span class="y-color-dot" style="background:${m.color}; margin-right:6px;"></span><strong>${escapeHtml(m.yCol)}</strong></td>
+                        <td><strong>${m.beta1.toFixed(4)}</strong></td>
+                        <td>${m.seBeta1.toFixed(4)}</td>
+                        <td>[${m.ciBetaLow.toFixed(4)}, ${m.ciBetaHigh.toFixed(4)}]</td>
+                        <td><strong>${m.oddsRatio.toFixed(4)}</strong></td>
+                        <td>[${m.orCiLow.toFixed(4)}, ${m.orCiHigh.toFixed(4)}]</td>
+                        <td>${m.zStat.toFixed(3)}</td>
+                        <td><strong>${formatPValue(m.pValue)}</strong><span class="sig-badge ${isSig ? 'sig' : 'ns'}">${isSig ? 'Sig' : 'NS'}</span></td>
+                        <td>${m.beta0.toFixed(4)}</td>
+                        <td>${m.accuracy}%</td>
+                        <td>${m.logLoss}</td>
+                        <td>${m.n.toLocaleString()}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            renderMultivariateRegressionPlot(xCol, seriesModels, 'logistic', conf.percent);
+        }
+
+        function renderMultivariateRegressionPlot(xCol, seriesModels, mode, confPercent) {
+            const container = document.getElementById('regPlotContainer');
+            const w = 640;
+            const h = 215;
+            const padL = 56;
+            const padR = 20;
+            const padT = 22;
+            const padB = 32;
+
+            const allX = seriesModels.flatMap(m => m.pairs.slice(0, 350).map(p => p.x));
+            let minX = Math.min(...allX);
+            let maxX = Math.max(...allX);
+            if (minX === maxX) { minX -= 1; maxX += 1; }
+
+            const normalizeMultiLinear = mode === 'linear' && seriesModels.length > 1;
+            let minY = 0;
+            let maxY = 1;
+
+            if (mode === 'linear' && !normalizeMultiLinear) {
+                const ys = seriesModels[0].pairs.map(p => p.y);
+                minY = Math.min(...ys);
+                maxY = Math.max(...ys);
+                if (minY === maxY) { minY -= 1; maxY += 1; }
+            }
+
+            const plotW = w - padL - padR;
+            const plotH = h - padT - padB;
+            const mapX = (x) => padL + ((x - minX) / (maxX - minX)) * plotW;
+            const mapY = (y) => padT + plotH - ((y - minY) / (maxY - minY)) * plotH;
+
+            let svgContent = '';
+            const legendItems = [];
+
+            seriesModels.forEach((m, idx) => {
+                const sample = m.pairs.slice(0, 350);
+                let sMin = 0;
+                let sMax = 1;
+                if (normalizeMultiLinear) {
+                    const ys = sample.map(p => p.y);
+                    sMin = Math.min(...ys);
+                    sMax = Math.max(...ys);
+                    if (sMin === sMax) { sMin -= 1; sMax += 1; }
+                }
+
+                const scaleVal = (rawY) => normalizeMultiLinear ? (rawY - sMin) / (sMax - sMin) : rawY;
+
+                // Confidence Band Polygon
+                const upperPts = [];
+                const lowerPts = [];
+                const pts = [];
+
+                for (let step = 0; step <= 50; step++) {
+                    const xv = minX + (step / 50) * (maxX - minX);
+                    const px = mapX(xv).toFixed(1);
+
+                    if (mode === 'linear') {
+                        const rawPred = m.predictFn(xv);
+                        const halfW = m.bandHalfWidthFn(xv);
+                        const yCenter = Math.max(minY, Math.min(maxY, scaleVal(rawPred)));
+                        const yHi = Math.max(minY, Math.min(maxY, scaleVal(rawPred + halfW)));
+                        const yLo = Math.max(minY, Math.min(maxY, scaleVal(rawPred - halfW)));
+                        pts.push(`${px},${mapY(yCenter).toFixed(1)}`);
+                        upperPts.push(`${px},${mapY(yHi).toFixed(1)}`);
+                        lowerPts.unshift(`${px},${mapY(yLo).toFixed(1)}`);
+                    } else {
+                        const prob = m.predictFn(xv);
+                        const bounds = m.ciCurveFn(xv);
+                        pts.push(`${px},${mapY(prob).toFixed(1)}`);
+                        upperPts.push(`${px},${mapY(bounds.high).toFixed(1)}`);
+                        lowerPts.unshift(`${px},${mapY(bounds.low).toFixed(1)}`);
+                    }
+                }
+
+                svgContent += `<polygon points="${upperPts.concat(lowerPts).join(' ')}" fill="${m.color}" fill-opacity="0.16"/>`;
+
+                // Scatter Observations
+                sample.forEach(p => {
+                    const cx = mapX(p.x).toFixed(1);
+                    const cy = mapY(Math.max(minY, Math.min(maxY, scaleVal(p.y)))).toFixed(1);
+                    svgContent += `<circle cx="${cx}" cy="${cy}" r="3.0" fill="${m.color}" fill-opacity="0.72"><title>${escapeHtml(m.yCol)} | ${escapeHtml(xCol)}: ${p.x}, Y: ${p.y}</title></circle>`;
+                });
+
+                // Fitted Mean Line / Sigmoid Curve
+                svgContent += `<polyline fill="none" stroke="${m.color}" stroke-width="2.4" points="${pts.join(' ')}"/>`;
+
+                legendItems.push({ label: m.yCol, color: m.color, offset: idx });
+            });
+
+            const fmtAxis = (v) => Math.abs(v) >= 1e6 ? v.toExponential(2) : v.toFixed(1);
+            const yTopLabel = normalizeMultiLinear ? '1.0 (norm)' : fmtAxis(maxY);
+            const yBotLabel = normalizeMultiLinear ? '0.0 (norm)' : fmtAxis(minY);
+
+            const legendSvg = legendItems.slice(0, 5).map((item, i) => {
+                const lx = padL + i * 115;
+                return `<g transform="translate(${lx}, 12)">
+                    <rect x="0" y="-7" width="8" height="8" rx="2" fill="${item.color}"/>
+                    <text x="12" y="0" font-size="9.5" font-weight="700" fill="var(--text-secondary)">${escapeHtml(item.label.slice(0, 14))}</text>
+                </g>`;
+            }).join('');
+
+            container.innerHTML = `
+                <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="Multivariate Regression Plot with ${confPercent}% Confidence Band">
+                    <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="var(--border-strong)" stroke-width="1.2"/>
+                    <line x1="${padL}" y1="${padT + plotH}" x2="${padL + plotW}" y2="${padT + plotH}" stroke="var(--border-strong)" stroke-width="1.2"/>
+                    ${legendSvg}
+                    ${svgContent}
+                    <text x="${padL - 6}" y="${padT + 8}" text-anchor="end" font-size="9.5" fill="var(--text-muted)">${yTopLabel}</text>
+                    <text x="${padL - 6}" y="${padT + plotH}" text-anchor="end" font-size="9.5" fill="var(--text-muted)">${yBotLabel}</text>
+                    <text x="${padL}" y="${h - 9}" text-anchor="start" font-size="10" fill="var(--text-muted)">${fmtAxis(minX)}</text>
+                    <text x="${padL + plotW}" y="${h - 9}" text-anchor="end" font-size="10" fill="var(--text-muted)">${fmtAxis(maxX)}</text>
+                    <text x="${padL + plotW / 2}" y="${h - 9}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text-secondary)">${escapeHtml(xCol)} &rarr; ${seriesModels.map(m => escapeHtml(m.yCol)).join(', ')} (${confPercent}% CI)</text>
+                </svg>
+            `;
+        }
+
+        /* ==========================================================================
+           7. BIVARIATE CORRELATION & DATA TABLE INSPECTOR
+           ========================================================================== */
+        function populateCorrelationSelectors() {
+            const xSel = document.getElementById('varXSelect');
+            const ySel = document.getElementById('varYSelect');
+            xSel.innerHTML = '';
+            ySel.innerHTML = '';
+
+            const numericCols = appState.headers.filter(h => analyzeColumnProfile(h).isNumeric);
+            if (numericCols.length < 2) {
+                document.getElementById('corrSummary').innerHTML = '<span>At least two numeric columns are required for correlation analysis.</span>';
+                document.getElementById('scatterContainer').innerHTML = '<div class="empty-state" style="padding-top:95px;">Insufficient numeric columns</div>';
+                return;
+            }
+
+            numericCols.forEach(col => {
+                const o1 = document.createElement('option');
+                o1.value = col;
+                o1.textContent = col;
+                const o2 = document.createElement('option');
+                o2.value = col;
+                o2.textContent = col;
+                xSel.appendChild(o1);
+                ySel.appendChild(o2);
+            });
+
+            xSel.value = numericCols[0];
+            ySel.value = numericCols[1];
+            runCorrelationAnalysis();
+        }
+
+        function runCorrelationAnalysis() {
+            const colX = document.getElementById('varXSelect').value;
+            const colY = document.getElementById('varYSelect').value;
+            if (!colX || !colY) return;
+
+            const pairs = [];
+            for (const row of appState.filteredRecords) {
+                const x = Number(row[colX]);
+                const y = Number(row[colY]);
+                if (Number.isFinite(x) && Number.isFinite(y)) {
+                    pairs.push({ x, y });
+                }
+            }
+
+            if (pairs.length < 2) {
+                document.getElementById('corrSummary').innerHTML = '<span>Not enough paired numeric observations in current filter.</span>';
+                return;
+            }
+
+            const n = pairs.length;
+            const meanX = pairs.reduce((s, p) => s + p.x, 0) / n;
+            const meanY = pairs.reduce((s, p) => s + p.y, 0) / n;
+
+            let num = 0;
+            let denX = 0;
+            let denY = 0;
+            for (const p of pairs) {
+                const dx = p.x - meanX;
+                const dy = p.y - meanY;
+                num += dx * dy;
+                denX += dx * dx;
+                denY += dy * dy;
+            }
+
+            const denom = Math.sqrt(denX * denY);
+            const r = denom === 0 ? 0 : num / denom;
+            const r2 = r * r;
+            const slope = denX === 0 ? 0 : num / denX;
+            const intercept = meanY - slope * meanX;
+
+            const absR = Math.abs(r);
+            const strength = absR >= 0.7 ? 'Strong' : absR >= 0.35 ? 'Moderate' : 'Weak';
+            const dir = r >= 0 ? 'positive' : 'negative';
+
+            document.getElementById('corrBadge').textContent = `r = ${r.toFixed(4)}`;
+            document.getElementById('corrSummary').innerHTML = `
+                <span><strong>Pearson r:</strong> ${r.toFixed(4)} (${strength} ${dir})</span>
+                <span><strong>R&sup2;:</strong> ${r2.toFixed(4)} &middot; <strong>N:</strong> ${n.toLocaleString()}</span>
+            `;
+
+            renderNativeSvgScatter(pairs, colX, colY, slope, intercept);
+        }
+
+        function renderNativeSvgScatter(pairs, labelX, labelY, slope, intercept) {
+            const container = document.getElementById('scatterContainer');
+            const sample = pairs.slice(0, 600);
+            const w = 640;
+            const h = 250;
+            const padL = 54;
+            const padR = 20;
+            const padT = 18;
+            const padB = 34;
+
+            let minX = Math.min(...sample.map(p => p.x));
+            let maxX = Math.max(...sample.map(p => p.x));
+            let minY = Math.min(...sample.map(p => p.y));
+            let maxY = Math.max(...sample.map(p => p.y));
+
+            if (minX === maxX) { minX -= 1; maxX += 1; }
+            if (minY === maxY) { minY -= 1; maxY += 1; }
+
+            const plotW = w - padL - padR;
+            const plotH = h - padT - padB;
+            const mapX = (x) => padL + ((x - minX) / (maxX - minX)) * plotW;
+            const mapY = (y) => padT + plotH - ((y - minY) / (maxY - minY)) * plotH;
+
+            const yAtMinX = slope * minX + intercept;
+            const yAtMaxX = slope * maxX + intercept;
+            const clampedY1 = Math.max(minY, Math.min(maxY, yAtMinX));
+            const clampedY2 = Math.max(minY, Math.min(maxY, yAtMaxX));
+
+            const dotsSvg = sample.map(p => {
+                const cx = mapX(p.x).toFixed(1);
+                const cy = mapY(p.y).toFixed(1);
+                return `<circle cx="${cx}" cy="${cy}" r="3.4" fill="var(--blue-primary)" fill-opacity="0.78"><title>${escapeHtml(labelX)}: ${p.x}, ${escapeHtml(labelY)}: ${p.y}</title></circle>`;
+            }).join('');
+
+            container.innerHTML = `
+                <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="Scatter plot of ${escapeHtml(labelX)} vs ${escapeHtml(labelY)}">
+                    <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="var(--border-strong)" stroke-width="1.2"/>
+                    <line x1="${padL}" y1="${padT + plotH}" x2="${padL + plotW}" y2="${padT + plotH}" stroke="var(--border-strong)" stroke-width="1.2"/>
+                    <line x1="${padL}" y1="${padT + plotH / 2}" x2="${padL + plotW}" y2="${padT + plotH / 2}" stroke="var(--border)" stroke-dasharray="4 4" stroke-width="1"/>
+                    <line x1="${padL + plotW / 2}" y1="${padT}" x2="${padL + plotW / 2}" y2="${padT + plotH}" stroke="var(--border)" stroke-dasharray="4 4" stroke-width="1"/>
+                    <line x1="${mapX(minX).toFixed(1)}" y1="${mapY(clampedY1).toFixed(1)}" x2="${mapX(maxX).toFixed(1)}" y2="${mapY(clampedY2).toFixed(1)}" stroke="var(--beige-accent)" stroke-width="2" stroke-dasharray="6 3"/>
+                    ${dotsSvg}
+                    <text x="${padL - 6}" y="${padT + 8}" text-anchor="end" font-size="10" fill="var(--text-muted)">${maxY.toFixed(1)}</text>
+                    <text x="${padL - 6}" y="${padT + plotH}" text-anchor="end" font-size="10" fill="var(--text-muted)">${minY.toFixed(1)}</text>
+                    <text x="${padL}" y="${h - 10}" text-anchor="start" font-size="10" fill="var(--text-muted)">${minX.toFixed(1)}</text>
+                    <text x="${padL + plotW}" y="${h - 10}" text-anchor="end" font-size="10" fill="var(--text-muted)">${maxX.toFixed(1)}</text>
+                    <text x="${padL + plotW / 2}" y="${h - 10}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text-secondary)">${escapeHtml(labelX)} vs ${escapeHtml(labelY)}</text>
+                </svg>
+            `;
+        }
+
+        function renderColumnFilters() {
+            const container = document.getElementById('columnFiltersContainer');
+            container.innerHTML = '';
+
+            appState.headers.forEach(header => {
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'input-control mini-filter';
+                input.placeholder = `Filter ${header}...`;
+                input.dataset.col = header;
+                input.addEventListener('input', applyDataFilters);
+                container.appendChild(input);
+            });
+        }
+
+        function applyDataFilters() {
+            const globalTerm = document.getElementById('globalSearchInput').value.trim().toLowerCase();
+            const colInputs = document.querySelectorAll('#columnFiltersContainer input');
+            const activeColFilters = [];
+
+            colInputs.forEach(inp => {
+                const val = inp.value.trim().toLowerCase();
+                if (val) activeColFilters.push({ col: inp.dataset.col, val });
+            });
+
+            appState.filteredRecords = appState.records.filter(row => {
+                if (globalTerm) {
+                    const matchAny = appState.headers.some(h => String(row[h] ?? '').toLowerCase().includes(globalTerm));
+                    if (!matchAny) return false;
+                }
+                for (const f of activeColFilters) {
+                    if (!String(row[f.col] ?? '').toLowerCase().includes(f.val)) {
+                        return false;
+                    }
+                }
+                return true;
+            });
+
+            document.getElementById('kpiFilteredCount').textContent = `${appState.filteredRecords.length.toLocaleString()} visible after filters`;
+            renderDataTable();
+            if (appState.headers.filter(h => analyzeColumnProfile(h).isNumeric).length >= 2) {
+                runCorrelationAnalysis();
+            }
+        }
+
+        function renderDataTable() {
+            const container = document.getElementById('tableContainer');
+            const totalFiltered = appState.filteredRecords.length;
+            const previewLimit = 200;
+
+            document.getElementById('tableCountBadge').textContent =
+                totalFiltered > previewLimit
+                    ? `Showing ${previewLimit} of ${totalFiltered.toLocaleString()} rows`
+                    : `${totalFiltered.toLocaleString()} rows`;
+
+            if (totalFiltered === 0) {
+                container.innerHTML = '<div class="empty-state">No records match the active filter criteria.</div>';
+                return;
+            }
+
+            const thead = `<thead><tr>${appState.headers.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>`;
+            const tbodyRows = appState.filteredRecords.slice(0, previewLimit).map(row => {
+                const cells = appState.headers.map(h => `<td title="${escapeHtml(row[h] ?? '')}">${escapeHtml(row[h] ?? '')}</td>`).join('');
+                return `<tr>${cells}</tr>`;
+            }).join('');
+
+            container.innerHTML = `<table class="data-grid">${thead}<tbody>${tbodyRows}</tbody></table>`;
+        }
+
+        /* ==========================================================================
+           8. CHUNKED INGESTION, DELETION & CSV EXPORT HANDLERS
+           ========================================================================== */
+        async function ingestSelectedCSV() {
+            if (appState.isUploading) return;
+            const file = appState.selectedFile;
+            const rawName = document.getElementById('datasetNameInput').value.trim();
+
+            if (!file) {
+                showToast('Select or drop a CSV file first.', true);
+                return;
+            }
+
+            const dbName = rawName || file.name.replace(/\.csv$/i, '');
+            const ingestBtn = document.getElementById('ingestBtn');
+            appState.isUploading = true;
+            ingestBtn.disabled = true;
+            ingestBtn.textContent = 'Uploading...';
+
+            showToast(`Upload event started for "${file.name}" (${(file.size / 1024).toFixed(1)} KB).`);
+            updateProgressTelemetry('upload', {
+                visible: true,
+                phase: '1/2 Streaming CSV chunks...',
+                percent: 2,
+                batchText: 'Chunk 0',
+                rowsText: '0 rows parsed'
+            });
+
+            try {
+                const parsed = await parseCSVFileInChunks(file, ({ bytesRead, totalBytes, chunkCount, parsedRows }) => {
+                    const streamPct = (bytesRead / totalBytes) * 50;
+                    updateProgressTelemetry('upload', {
+                        visible: true,
+                        phase: '1/2 Streaming CSV chunks...',
+                        percent: streamPct,
+                        batchText: `Chunk ${chunkCount} (${(bytesRead / 1024).toFixed(0)}/${(totalBytes / 1024).toFixed(0)} KB)`,
+                        rowsText: `${parsedRows.toLocaleString()} rows parsed`
+                    });
+                });
+
+                await storeDatasetRecordsBatched(dbName, parsed.headers, parsed.records, ({ batchIndex, totalBatches, writtenRows, totalRows }) => {
+                    const writePct = 50 + (writtenRows / totalRows) * 50;
+                    updateProgressTelemetry('upload', {
+                        visible: true,
+                        phase: '2/2 Batch writing to IndexedDB...',
+                        percent: writePct,
+                        batchText: `Batch ${batchIndex}/${totalBatches}`,
+                        rowsText: `${writtenRows.toLocaleString()}/${totalRows.toLocaleString()} rows stored`
+                    });
+                });
+
+                await saveDatasetMeta({
+                    name: dbName,
+                    headers: parsed.headers,
+                    recordCount: parsed.records.length,
+                    createdAt: new Date().toISOString()
+                });
+
+                updateProgressTelemetry('upload', {
+                    visible: true,
+                    phase: 'Upload & IndexedDB Commit Complete',
+                    percent: 100,
+                    batchText: 'Done',
+                    rowsText: `${parsed.records.length.toLocaleString()} rows committed`
+                });
+
+                appState.selectedFile = null;
+                document.getElementById('csvFileInput').value = '';
+                document.getElementById('datasetNameInput').value = '';
+                document.getElementById('dropzoneTitle').textContent = 'Click or Drop CSV File Here';
+                document.getElementById('dropzoneSub').textContent = 'Streams & batches large CSVs directly into IndexedDB';
+
+                showToast(`Upload complete: "${dbName}" (${parsed.records.length.toLocaleString()} rows) stored in IndexedDB.`);
+                await refreshDatasetRegistry(dbName);
+                setTimeout(() => updateProgressTelemetry('upload', { visible: false }), 2200);
+            } catch (err) {
+                updateProgressTelemetry('upload', { visible: false });
+                showToast(`Upload error: ${err.message}`, true);
+            } finally {
+                appState.isUploading = false;
+                ingestBtn.disabled = false;
+                ingestBtn.textContent = 'Ingest CSV';
+            }
+        }
+
+        async function loadBuiltInSampleDataset() {
+            const sampleCsv = [
+                'respondent_id,stance_label,treated_flag,region_pop,trust_score,policy_support_index,turnout_prob',
+                'R-01,Agree,1,125000,82,0.91,0.88',
+                'R-02,Neutral,0,450000,54,0.48,0.52',
+                'R-03,Disagree,0,980000,29,0.19,0.24',
+                'R-04,Agree,1,2100000,88,0.94,0.92',
+                'R-05,Agree,1,340000,76,0.85,0.81',
+                'R-06,Neutral,0,1520000,51,0.52,0.49',
+                'R-07,Disagree,0,4800000,22,0.14,0.19',
+                'R-08,Agree,1,670000,79,0.88,0.84',
+                'R-09,Neutral,1,890000,61,0.63,0.67',
+                'R-10,Disagree,0,12400000,18,0.11,0.15',
+                'R-11,Agree,1,52000,85,0.92,0.90',
+                'R-12,Disagree,0,7300000,25,0.17,0.21'
+            ].join('\n');
+
+            const parsed = parseCSVString(sampleCsv);
+            const dbName = 'survey_policy_study';
+            await storeDatasetRecordsBatched(dbName, parsed.headers, parsed.records);
+            await saveDatasetMeta({
+                name: dbName,
+                headers: parsed.headers,
+                recordCount: parsed.records.length,
+                createdAt: new Date().toISOString()
+            });
+
+            showToast('Loaded sample dataset "survey_policy_study" with multivariate Y outcomes.');
+            await refreshDatasetRegistry(dbName);
+        }
+
+        async function deleteDataset(dbName) {
+            if (!confirm(`Delete dataset "${dbName}" from IndexedDB?`)) return;
+            await removeDatasetMeta(dbName);
+            indexedDB.deleteDatabase(dbName);
+            if (localStorage.getItem(ACTIVE_DB_KEY) === dbName) {
+                localStorage.removeItem(ACTIVE_DB_KEY);
+            }
+            showToast(`Deleted "${dbName}".`);
+            await refreshDatasetRegistry();
+        }
+
+        function exportFilteredCSV() {
+            if (!appState.activeDbName || appState.filteredRecords.length === 0) {
+                showToast('No filtered rows available to export.', true);
+                return;
+            }
+            const escapeCell = (val) => {
+                const s = String(val ?? '');
+                return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+            };
+            const lines = [
+                appState.headers.map(escapeCell).join(','),
+                ...appState.filteredRecords.map(r => appState.headers.map(h => escapeCell(r[h])).join(','))
+            ];
+            const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${appState.activeDbName}_filtered.csv`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        /* ==========================================================================
+           9. INITIALIZATION
+           ========================================================================== */
+        window.addEventListener('DOMContentLoaded', async () => {
+            applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
+
+            document.getElementById('themeToggleBtn').addEventListener('click', () => {
+                const current = document.documentElement.getAttribute('data-theme');
+                applyTheme(current === 'dark' ? 'light' : 'dark');
+            });
+
+            // Regression Suite Toggle
+            const regBtn = document.getElementById('toggleRegressionSuiteBtn');
+            const regDrawer = document.getElementById('regressionSuiteDrawer');
+            regBtn.addEventListener('click', () => {
+                const isOpen = regDrawer.classList.toggle('open');
+                regBtn.classList.toggle('active', isOpen);
+                regBtn.setAttribute('aria-expanded', String(isOpen));
+            });
+            document.getElementById('closeRegressionSuiteBtn').addEventListener('click', () => {
+                regDrawer.classList.remove('open');
+                regBtn.classList.remove('active');
+                regBtn.setAttribute('aria-expanded', 'false');
+            });
+
+            // Variable Transformation Events
+            document.getElementById('transformSourceCol').addEventListener('change', renderTransformLabelTable);
+            document.getElementById('presetBipolarBtn').addEventListener('click', () => applyMappingPreset('bipolar'));
+            document.getElementById('presetOrdinalBtn').addEventListener('click', () => applyMappingPreset('ordinal'));
+            document.getElementById('presetBinaryBtn').addEventListener('click', () => applyMappingPreset('binary'));
+            document.getElementById('applyTransformBtn').addEventListener('click', executeVariableTransformation);
+
+            // Multivariate Y Select All / Clear
+            document.getElementById('selectAllYBtn').addEventListener('click', () => {
+                document.querySelectorAll('.reg-y-checkbox').forEach(cb => { cb.checked = true; });
+            });
+            document.getElementById('clearAllYBtn').addEventListener('click', () => {
+                document.querySelectorAll('.reg-y-checkbox').forEach(cb => { cb.checked = false; });
+            });
+
+            // Regression Model Events
+            document.getElementById('regModelType').addEventListener('change', updateRegressionPredictorOptions);
+            document.getElementById('fitRegressionBtn').addEventListener('click', fitRegressionModel);
+
+            // File Dropzone & Upload Events
+            const dropzone = document.getElementById('csvDropzone');
+            const fileInput = document.getElementById('csvFileInput');
+
+            const handleSelectedFile = (file) => {
+                if (!file) return;
+                appState.selectedFile = file;
+                document.getElementById('dropzoneTitle').textContent = file.name;
+                document.getElementById('dropzoneSub').textContent = `${(file.size / 1024).toFixed(1)} KB queued — click Ingest CSV to chunk & upload`;
+                const nameInput = document.getElementById('datasetNameInput');
+                if (!nameInput.value.trim()) {
+                    nameInput.value = file.name.replace(/\.csv$/i, '').replace(/[^a-zA-Z0-9_-]+/g, '_');
+                }
+                showToast(`File "${file.name}" staged for chunked upload.`);
+            };
+
+            dropzone.addEventListener('click', () => fileInput.click());
+            dropzone.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    fileInput.click();
+                }
+            });
+            dropzone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropzone.classList.add('dragover');
+            });
+            dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+            dropzone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropzone.classList.remove('dragover');
+                if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                    handleSelectedFile(e.dataTransfer.files[0]);
+                }
+            });
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files && e.target.files[0]) {
+                    handleSelectedFile(e.target.files[0]);
+                }
+            });
+
+            document.getElementById('ingestBtn').addEventListener('click', ingestSelectedCSV);
+            document.getElementById('loadSampleBtn').addEventListener('click', loadBuiltInSampleDataset);
+            document.getElementById('activeDatasetSelect').addEventListener('change', (e) => {
+                if (e.target.value) activateDataset(e.target.value);
+            });
+            document.getElementById('runCorrBtn').addEventListener('click', runCorrelationAnalysis);
+            document.getElementById('varXSelect').addEventListener('change', runCorrelationAnalysis);
+            document.getElementById('varYSelect').addEventListener('change', runCorrelationAnalysis);
+            document.getElementById('globalSearchInput').addEventListener('input', applyDataFilters);
+            document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+                document.getElementById('globalSearchInput').value = '';
+                document.querySelectorAll('#columnFiltersContainer input').forEach(inp => { inp.value = ''; });
+                applyDataFilters();
+            });
+            document.getElementById('exportFilteredBtn').addEventListener('click', exportFilteredCSV);
+
+            await refreshDatasetRegistry();
+        });
     </script>
 </body>
 </html>
